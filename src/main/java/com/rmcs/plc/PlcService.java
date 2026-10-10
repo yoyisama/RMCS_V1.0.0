@@ -137,6 +137,8 @@ public class PlcService {
                     + "（耗时 " + (System.currentTimeMillis() - t0) + "ms）");
             connected = false;
             listener.onConnectionFailed(reason);
+            // 初次连接失败也进入自动重连：PLC 后上电/网线后接好时可自动恢复
+            startReconnect();
             return;
         }
 
@@ -163,6 +165,7 @@ public class PlcService {
                         + "① TIA 中已勾选『允许来自远程对象的 PUT/GET 通信访问』"
                         + " ② DB 块已取消『优化的块访问』"
                         + " ③ 机架号是否为 0");
+                startReconnect();
                 return;
             }
         }

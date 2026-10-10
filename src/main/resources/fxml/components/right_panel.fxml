@@ -90,23 +90,23 @@
             <Button text="↺ 产量清零" styleClass="btn btn-ghost" onAction="#resetCounter"/>
         </HBox>
         <HBox spacing="8" style="-fx-padding: 8 12 10 12;">
-            <VBox styleClass="small-card" HBox.hgrow="ALWAYS" spacing="2">
+            <VBox styleClass="small-card" HBox.hgrow="ALWAYS" minWidth="0" spacing="1">
                 <Label text="完成数量" styleClass="mini-label"/>
                 <HBox alignment="BOTTOM_LEFT" spacing="2">
                     <Label fx:id="lblCount" text="8,921" styleClass="mid-value"/>
                     <Label text="件" styleClass="unit-label"/>
                 </HBox>
-                <Label text="● 自动累计" styleClass="mini-mono, txt-success"/>
+                <Label text="● 自动累计" styleClass="mini-mono, txt-success, sub-note" maxWidth="Infinity"/>
             </VBox>
-            <VBox styleClass="small-card" HBox.hgrow="ALWAYS" alignment="CENTER" spacing="2">
+            <VBox styleClass="small-card" HBox.hgrow="ALWAYS" minWidth="0" alignment="CENTER" spacing="1">
                 <Label text="设备状态" styleClass="mini-label"/>
                 <Label fx:id="lblStatus" text="● 待机" styleClass="badge badge-info"/>
-                <Label fx:id="lblStatusSub" text="就绪" styleClass="mini-mono"/>
+                <Label fx:id="lblStatusSub" text="就绪" styleClass="mini-mono, sub-note" maxWidth="Infinity"/>
             </VBox>
-            <VBox styleClass="small-card" HBox.hgrow="ALWAYS" spacing="2">
+            <VBox styleClass="small-card" HBox.hgrow="ALWAYS" minWidth="0" spacing="1">
                 <Label text="运行时长" styleClass="mini-label"/>
                 <Label fx:id="lblDuration" text="02:46:40" styleClass="mid-value"/>
-                <Label fx:id="lblDurationSec" text="0 秒" styleClass="mini-mono"/>
+                <Label fx:id="lblDurationSec" text="0 秒" styleClass="mini-mono, sub-note" maxWidth="Infinity"/>
             </VBox>
         </HBox>
     </VBox>
@@ -164,6 +164,13 @@
                         </HBox>
                     </graphic>
                 </Button>
+            </HBox>
+            <Label text="● Y1/Y2 侧别启动" styleClass="group-head"/>
+            <HBox spacing="10">
+                <Button fx:id="btnStartY1" text="▶ Y1 开始" styleClass="btn-start-side" onAction="#startMachineY1"
+                        HBox.hgrow="ALWAYS" maxWidth="Infinity" prefHeight="38"/>
+                <Button fx:id="btnStartY2" text="▶ Y2 开始" styleClass="btn-start-side" onAction="#startMachineY2"
+                        HBox.hgrow="ALWAYS" maxWidth="Infinity" prefHeight="38"/>
             </HBox>
             <Label text="● 数据履历与日志分析" styleClass="group-head"/>
             <HBox spacing="8">

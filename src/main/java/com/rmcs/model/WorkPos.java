@@ -6,7 +6,7 @@ package com.rmcs.model;
  */
 public class WorkPos {
 
-    /** 矩阵规模（按 PLC 对接图暂定 10 行 × 3 列，可在参数设定中调整）。 */
+    /** 矩阵规模：表单固定 15 行 × 2 列（左列/右列）。 */
     private static int rows = 15;
     private static int cols = 2;
 
@@ -50,7 +50,7 @@ public class WorkPos {
     public String getLr() { return lr; }
     public int getRow() { return row; }
 
-    /** 矩阵键，形如 "Y1-1-L-5"。 */
+    /** 矩阵键，形如 "Y1-1-L-5"（列号 + 左/右 + 行号共同定位）。 */
     public String key() {
         return side + "-" + col + "-" + ("左".equals(lr) ? "L" : "R") + "-" + row;
     }

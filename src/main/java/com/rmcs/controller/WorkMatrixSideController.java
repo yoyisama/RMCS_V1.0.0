@@ -2,7 +2,6 @@ package com.rmcs.controller;
 
 import com.rmcs.model.MatrixCell;
 import com.rmcs.model.WorkPos;
-import com.rmcs.model.ProductionStatus.MachineStatus;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -23,7 +22,7 @@ import java.util.ResourceBundle;
 public class WorkMatrixSideController implements Initializable {
 
     @FXML private GridPane grid;
-    @FXML private Label lblTitle, lblLiveStatus, lblProduct;
+    @FXML private Label lblTitle, lblProduct;
 
     private final Map<String, Label> cells = new HashMap<>();
     private String side;
@@ -34,7 +33,7 @@ public class WorkMatrixSideController implements Initializable {
         // 网格在 setSide 后构建（需要知道侧别）
     }
 
-    /** 设置本卡片所属侧别（"Y1" / "Y2"）并构建 15 行网格。 */
+    /** 设置本卡片所属侧别（"Y1" / "Y2"）并构建行×列网格。 */
     public void setSide(String side) {
         if (side == null || side.equals(this.side) && built) return;
         this.side = side;
@@ -45,13 +44,14 @@ public class WorkMatrixSideController implements Initializable {
     }
 
     private void build() {
-        int rows = WorkPos.getRows();
-        int cols = WorkPos.getCols();
+        int rows = WorkPos.getRows(); // 15 行
+        int cols = WorkPos.getCols(); // 2 列（第一列/第二列）
         grid.getChildren().clear();
         grid.getColumnConstraints().clear();
         grid.getRowConstraints().clear();
         cells.clear();
 
+        // 列：行标签 18% | 每列拆「左/右」两个子列，共 cols*2 列
         ColumnConstraints c0 = new ColumnConstraints(); c0.setPercentWidth(18);
         grid.getColumnConstraints().add(c0);
         double dataW = (100.0 - 18) / (cols * 2);
@@ -61,7 +61,7 @@ public class WorkMatrixSideController implements Initializable {
             grid.getColumnConstraints().add(c);
         }
 
-        // 行高全部按百分比划分（fitToHeight 下网格高度恒等于视口），无滚动完整显示
+        // 行高全部按百分比划分：2 行表头 + 15 行数据，固定铺满、无滚动
         RowConstraints h1 = new RowConstraints(); h1.setPercentHeight(100.0 / (rows + 2) * 1.2);
         RowConstraints h2 = new RowConstraints(); h2.setPercentHeight(100.0 / (rows + 2) * 0.9);
         grid.getRowConstraints().addAll(h1, h2);
@@ -71,18 +71,22 @@ public class WorkMatrixSideController implements Initializable {
             grid.getRowConstraints().add(rc);
         }
 
-        // 表头：左上角侧别标识 + 每列跨「左/右」两个子列
+        // 表头第一行：侧别标识 | 第一列(跨2) | 第二列(跨2)...
         addHead(side, 0, 0, 1);
         for (int c = 1; c <= cols; c++) {
             addHead("第" + WorkPos.cnCol(c) + "列", (c - 1) * 2 + 1, 0, 2);
+        }
+        // 表头第二行：行 | 每列下的 左 / 右
+        addHead("行", 0, 1, 1);
+        for (int c = 1; c <= cols; c++) {
             addHead("左", (c - 1) * 2 + 1, 1, 1);
             addHead("右", (c - 1) * 2 + 2, 1, 1);
         }
-        addHead("行", 0, 1, 1);
 
         for (int row = 1; row <= rows; row++) {
             Label rowLbl = new Label(WorkPos.rowName(row));
             rowLbl.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+            rowLbl.setMinHeight(0); // 允许行高被百分比压缩，保证 15 行全部可见
             rowLbl.getStyleClass().add("matrix-head");
             grid.add(rowLbl, 0, row + 1);
 
@@ -91,12 +95,14 @@ public class WorkMatrixSideController implements Initializable {
                     WorkPos pos = new WorkPos(side, col, lr, row);
                     Label cell = new Label("---");
                     cell.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+                    cell.setMinHeight(0);
                     cell.getStyleClass().addAll("matrix-cell", "matrix-cell-dash");
                     grid.add(cell, (col - 1) * 2 + ("左".equals(lr) ? 1 : 2), row + 1);
                     cells.put(pos.key(), cell);
                 }
             }
         }
+        grid.setMinHeight(0);
         built = true;
     }
 
@@ -109,6 +115,7 @@ public class WorkMatrixSideController implements Initializable {
     private void addHead(String text, int col, int row, int span) {
         Label l = new Label(text);
         l.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        l.setMinHeight(0);
         l.getStyleClass().add("matrix-col-head");
         GridPane.setColumnSpan(l, span);
         grid.add(l, col, row);
@@ -151,21 +158,5 @@ public class WorkMatrixSideController implements Initializable {
     public void setProductName(String name) {
         if (lblProduct == null) return;
         lblProduct.setText(name == null || name.isBlank() ? "" : ("产品: " + name));
-    }
-
-    public void setLiveStatus(MachineStatus status) {
-        if (lblLiveStatus == null || status == null) return;
-        String text;
-        String cls;
-        switch (status) {
-            case RUNNING:    text = "● 测量中"; cls = "badge-running"; break;
-            case STANDYBY:   text = "● 待命中"; cls = "badge-warning"; break;
-            case STOPPED:    text = "● 已停止"; cls = "badge-danger";  break;
-            case RESETTING:  text = "● 复位中"; cls = "badge-info";    break;
-            default:         text = "—";         cls = "badge-info";
-        }
-        lblLiveStatus.setText(text);
-        lblLiveStatus.getStyleClass().removeAll("badge-running", "badge-warning", "badge-danger", "badge-info");
-        lblLiveStatus.getStyleClass().add(cls);
     }
 }

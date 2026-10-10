@@ -10,11 +10,8 @@
         <Label fx:id="lblTitle" text="执行作业" styleClass="card-title"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Label fx:id="lblProduct" text="" styleClass="matrix-product" maxWidth="200"/>
-        <Label fx:id="lblLiveStatus" text="● 待命中" styleClass="badge badge-warning"/>
     </HBox>
-    <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" vbarPolicy="NEVER"
-                VBox.vgrow="ALWAYS"
-                style="-fx-background: transparent; -fx-background-color: transparent; -fx-padding: 5 7 7 7;">
-        <GridPane fx:id="grid" maxWidth="Infinity"/>
-    </ScrollPane>
+    <!-- 直接由 GridPane 撑满卡片剩余高度：行高按百分比划分，15 行固定完整显示、无滚动 -->
+    <GridPane fx:id="grid" VBox.vgrow="ALWAYS" minHeight="0" maxWidth="Infinity"
+              style="-fx-padding: 3 5 5 5;"/>
 </VBox>

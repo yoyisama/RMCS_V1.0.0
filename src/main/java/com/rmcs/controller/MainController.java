@@ -144,6 +144,8 @@ public class MainController implements MeasurementListener {
     private void bootstrap() {
         cfg = new SystemConfig();
         status = new ProductionStatus();
+        // 启动留存清理：日志至少保留 7 天，履历保留 90 天（默认；满足"日志至少一周"要求）
+        com.rmcs.repository.DbManager.get().purge(cfg.getLogRetentionDays(), cfg.getHistoryRetentionDays());
 
         if (mainAnchor != null) {
             mainAnchor.widthProperty().addListener((o, a, b) -> layoutRightPanel());
@@ -194,6 +196,8 @@ public class MainController implements MeasurementListener {
             rightPanelController.setOnLogQuery(this::openLogQuery);
             rightPanelController.setOnExport(this::exportCsv);
             rightPanelController.setOnStart(this::startMachine);
+            rightPanelController.setOnStartY1(this::startMachineY1);
+            rightPanelController.setOnStartY2(this::startMachineY2);
             rightPanelController.setOnStop(this::stopMachine);
             rightPanelController.setOnReset(this::resetMachine);
             rightPanelController.setOnCapture(this::captureOnce);
@@ -206,7 +210,6 @@ public class MainController implements MeasurementListener {
         }
 
         // Y1/Y2 两个 Tab 各自注入单侧作业矩阵、单侧数据履历，并共享同一份系统日志
-        com.rmcs.model.WorkPos.setGrid(cfg.getMatrixRows(), cfg.getMatrixCols());
         workMatrixY1Controller.setSide("Y1");
         workMatrixY2Controller.setSide("Y2");
         dataHistoryY1Controller.setSide("Y1");
@@ -305,10 +308,14 @@ public class MainController implements MeasurementListener {
         return "Y2".equals(side) ? dataHistoryY2Controller : dataHistoryY1Controller;
     }
 
-    /** 两侧作业矩阵同步刷新在线状态徽标。 */
-    private void setMatrixLive(ProductionStatus.MachineStatus s) {
-        if (workMatrixY1Controller != null) workMatrixY1Controller.setLiveStatus(s);
-        if (workMatrixY2Controller != null) workMatrixY2Controller.setLiveStatus(s);
+    /** Y1/Y2 侧独立运行标志（点哪侧「开始」，只有那侧显示测量中）。 */
+    private boolean y1Running = false;
+    private boolean y2Running = false;
+
+    /** 按各侧独立标志刷新人员操作中心 Y1/Y2 启动按钮状态。 */
+    private void refreshSideBadges() {
+        if (rightPanelController != null) rightPanelController.refreshSideButtons(y1Running, y2Running);
+        if (rightPanelController != null) rightPanelController.refreshStatus();
     }
 
     /** 清空两侧作业矩阵。 */
@@ -389,6 +396,12 @@ public class MainController implements MeasurementListener {
         if (workMatrixY1Controller != null) workMatrixY1Controller.setProductName(currentProductName);
         if (workMatrixY2Controller != null) workMatrixY2Controller.setProductName(currentProductName);
 
+        // 新循环起点（第1行第1列·左）：清空作业表单，历史数据保留在数据履历中可查
+        if (data.getRow() == 1 && data.getCol() == 1 && "左".equals(data.getLr())) {
+            clearMatrix();
+            appendLog(LogType.SYSTEM, "检测到新一轮起点（第1行第1列·左），已清空作业表单（数据履历保留）");
+        }
+
         // 每收到一个新测点立即回写「完成标志」DB37.DBW0=1（PLC 收到后自动清零并下发下一点）；
         // 即使暂无电阻计读数也必须回写，否则 PLC 会停在当前测点不再推进
         plcWrite(cfg.getPlcControlDb(), cfg.getPlcAckOffset(), 1);
@@ -411,9 +424,16 @@ public class MainController implements MeasurementListener {
 
         WorkPos pos = new WorkPos(data.getSide(), data.getCol(), data.getLr(), data.getRow());
         WorkMatrixSideController mc = matrixOf(pos.getSide());
+        // 位置越界：表单无对应格子（例如 PLC 列号=3 而表单只有 2 列），
+        // 该点仍记入数据履历，但必须报警提示，避免数据「静默丢失」
+        if (pos.getRow() < 1 || pos.getRow() > WorkPos.getRows()
+                || pos.getCol() < 1 || pos.getCol() > WorkPos.getCols()) {
+            appendLog(LogType.ERROR, "PLC 上报位置越界：" + pos.describe()
+                    + "，表单仅支持 " + WorkPos.getRows() + " 行 × " + WorkPos.getCols()
+                    + " 列，该测点已记入履历但不会显示在表单");
+        }
         if (mc != null) {
             mc.setCell(pos, new MatrixCell(value, pass, false));
-            mc.setLiveStatus(status.getStatus());
         }
 
         InspectionRecord rec = new InspectionRecord(
@@ -423,6 +443,8 @@ public class MainController implements MeasurementListener {
         historyOf(pos.getSide()).add(rec);
         allRecords.add(0, rec);
         if (allRecords.size() > 200) allRecords.remove(200, allRecords.size());
+        // 双写：落库以支持历史查询、留存与 Excel 导出（内存列表仅用于实时展示）
+        com.rmcs.repository.InspectionRepository.insert(rec);
 
         status.incrementCompleted();
         if (rightPanelController != null) rightPanelController.refreshStatus();
@@ -544,6 +566,8 @@ public class MainController implements MeasurementListener {
 
     public void appendLog(LogType type, String msg) {
         LogEntry e = new LogEntry(String.valueOf(System.nanoTime()), type, msg);
+        // 双写：内存保留最近 MAX_LOGS 条用于实时展示；同时落库以支持历史查询与留存
+        com.rmcs.repository.LogRepository.insert(e);
         ObservableList<LogEntry> logs = sharedLogs;
         Platform.runLater(() -> {
             if (logs.size() > MAX_LOGS) logs.remove(MAX_LOGS, logs.size());
@@ -552,23 +576,51 @@ public class MainController implements MeasurementListener {
     }
 
     /* ===== 人员操作 ===== */
+    /**
+     * 「设备启动」：下发总启动信号 DB37.6.0=1（可在参数设定改偏移），并把设备置为运行模式。
+     * 注意：不代发 Y1 / Y2 的启动信号、不修改两侧运行标志——
+     * 两侧必须各自点击作业卡片上的开始按钮，保证 Y1 / Y2 互相独立。
+     */
     public void startMachine() {
         status.setStatus(ProductionStatus.MachineStatus.RUNNING);
-        if (rightPanelController != null) rightPanelController.refreshStatus();
-        setMatrixLive(status.getStatus());
-        plcWrite(cfg.getPlcControlDb(), cfg.getPlcStartOffset(), 1); // 设备启动
-        appendLog(LogType.PLC, "启动自动测量循环（已下发 PLC 启动信号）");
+        plcWrite(cfg.getPlcControlDb(), cfg.getPlcMasterStartOffset(), 1);
+        refreshSideBadges();
+        appendLog(LogType.PLC, "设备启动（已下发 DB" + cfg.getPlcControlDb()
+                + ".DBW" + cfg.getPlcMasterStartOffset() + "=1）；Y1 / Y2 启动信号请各自点击作业卡片上的开始按钮");
+    }
+
+    /** Y1 侧启动：下发 DB37.8.0（可在参数设定改偏移）；仅 Y1 侧显示测量中。 */
+    public void startMachineY1() {
+        y1Running = true;
+        status.setStatus(ProductionStatus.MachineStatus.RUNNING);
+        refreshSideBadges();
+        plcWrite(cfg.getPlcControlDb(), cfg.getPlcStartOffset(), 1);
+        appendLog(LogType.PLC, "Y1 侧启动（已下发 DB" + cfg.getPlcControlDb()
+                + ".DBW" + cfg.getPlcStartOffset() + "=1）");
+    }
+
+    /** Y2 侧启动：下发 DB37.10.0（可在参数设定改偏移）；仅 Y2 侧显示测量中。 */
+    public void startMachineY2() {
+        y2Running = true;
+        status.setStatus(ProductionStatus.MachineStatus.RUNNING);
+        refreshSideBadges();
+        plcWrite(cfg.getPlcControlDb(), cfg.getPlcStartY2Offset(), 1);
+        appendLog(LogType.PLC, "Y2 侧启动（已下发 DB" + cfg.getPlcControlDb()
+                + ".DBW" + cfg.getPlcStartY2Offset() + "=1）");
     }
 
     public void stopMachine() {
+        y1Running = false;
+        y2Running = false;
         status.setStatus(ProductionStatus.MachineStatus.STOPPED);
-        if (rightPanelController != null) rightPanelController.refreshStatus();
-        setMatrixLive(status.getStatus());
+        refreshSideBadges();
         plcWrite(cfg.getPlcControlDb(), cfg.getPlcStopOffset(), 1); // 设备停止
         appendLog(LogType.WARNING, "测量已停止（已下发 PLC 停止信号）");
     }
 
     public void resetMachine() {
+        y1Running = false;
+        y2Running = false;
         status.setStatus(ProductionStatus.MachineStatus.RESETTING);
         status.resetCounters();
         lastMeterValue = null;
@@ -579,11 +631,9 @@ public class MainController implements MeasurementListener {
         clearMatrix();
         allRecords.clear();
         plcWrite(cfg.getPlcControlDb(), cfg.getPlcResetOffset(), 1); // 设备复位
-        if (rightPanelController != null) rightPanelController.refreshStatus();
         appendLog(LogType.PLC, "系统已复位（已下发 PLC 复位信号）");
         Platform.runLater(() -> status.setStatus(ProductionStatus.MachineStatus.STANDYBY));
-        if (rightPanelController != null) rightPanelController.refreshStatus();
-        setMatrixLive(status.getStatus());
+        refreshSideBadges();
     }
 
     public void captureOnce() {
@@ -699,23 +749,15 @@ public class MainController implements MeasurementListener {
                     if (plcService != null) plcService.shutdown();
                     startPlcService();
                 }
-                // 作业矩阵规模（行/列数）变更：更新全局规模并重建两块矩阵
-                if (cfg.getMatrixRows() != com.rmcs.model.WorkPos.getRows()
-                        || cfg.getMatrixCols() != com.rmcs.model.WorkPos.getCols()) {
-                    com.rmcs.model.WorkPos.setGrid(cfg.getMatrixRows(), cfg.getMatrixCols());
-                    if (workMatrixY1Controller != null) workMatrixY1Controller.rebuild();
-                    if (workMatrixY2Controller != null) workMatrixY2Controller.rebuild();
-                    appendLog(LogType.SYSTEM, "作业矩阵已调整为 "
-                            + cfg.getMatrixRows() + " 行 × " + cfg.getMatrixCols() + " 列（左右）");
-                }
             });
         });
     }
 
     public void openHistoryQuery() {
-        showModal("history_query.fxml", "履历查询", 780, 540, (HistoryQueryController c) -> {
-            c.bind(allRecords);
+        showModal("history_query.fxml", "履历查询", 820, 560, (HistoryQueryController c) -> {
+            c.load();
             c.setOnCleared(() -> {
+                com.rmcs.repository.InspectionRepository.clearAll();
                 allRecords.clear();
                 clearHistory();
             });
@@ -723,15 +765,19 @@ public class MainController implements MeasurementListener {
     }
 
     public void openLogQuery() {
-        showModal("log_query.fxml", "日志查询", 880, 560, (LogQueryController c) -> {
-            c.bind(sharedLogs);
-            c.setOnCleared(sharedLogs::clear);
+        showModal("log_query.fxml", "日志查询", 900, 580, (LogQueryController c) -> {
+            c.load();
+            c.setOnCleared(() -> {
+                com.rmcs.repository.LogRepository.clearAll();
+                sharedLogs.clear();
+            });
         });
     }
 
-    /** 直接导出全部检测履历为 CSV（右面板「导出数据」按钮）。 */
+    /** 直接导出全部检测履历为 CSV（右面板「导出数据」按钮）。从数据库读取全量历史。 */
     public void exportCsv() {
-        var records = allRecords;
+        java.util.List<com.rmcs.model.InspectionRecord> records =
+                com.rmcs.repository.InspectionRepository.query(null, null, null, null, null);
         FileChooser fc = new FileChooser();
         fc.setTitle("导出检测履历");
         fc.setInitialFileName("inspection_history_" + timestamp() + ".csv");
@@ -774,6 +820,8 @@ public class MainController implements MeasurementListener {
         if (plcService != null) { plcService.shutdown(); plcService = null; }
         if (statusTick != null) { statusTick.stop(); statusTick = null; }
         if (footerBarController != null) footerBarController.stop();
+        // 关闭数据库：刷写后台写队列并断开连接
+        com.rmcs.repository.DbManager.get().close();
     }
 
     /* ===== 测试钩子 ===== */

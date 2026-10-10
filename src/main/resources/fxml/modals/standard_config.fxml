@@ -147,14 +147,6 @@
                         <Label text="Y1/Y2 码偏移 (字节)" styleClass="mini-label"/>
                         <TextField fx:id="tfPlcYCodeOffset"/>
                     </VBox>
-                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="4">
-                        <Label text="矩阵行数 (暂定10)" styleClass="mini-label"/>
-                        <TextField fx:id="tfMatrixRows"/>
-                    </VBox>
-                    <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="4">
-                        <Label text="矩阵列数 (暂定3)" styleClass="mini-label"/>
-                        <TextField fx:id="tfMatrixCols"/>
-                    </VBox>
                 </GridPane>
 
                 <!-- 节4：PLC 控制区配置 (上位机 → PLC) -->
@@ -176,14 +168,18 @@
                         <TextField fx:id="tfPlcAckOffset"/>
                     </VBox>
                     <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                        <Label text="启动偏移 (字节)" styleClass="mini-label"/>
+                        <Label text="Y1 启动偏移 (字节)" styleClass="mini-label"/>
                         <TextField fx:id="tfPlcStartOffset"/>
                     </VBox>
                     <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                        <Label text="Y2 启动偏移 (字节)" styleClass="mini-label"/>
+                        <TextField fx:id="tfPlcStartY2Offset"/>
+                    </VBox>
+                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="2">
                         <Label text="停止偏移 (字节)" styleClass="mini-label"/>
                         <TextField fx:id="tfPlcStopOffset"/>
                     </VBox>
-                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="2">
+                    <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="2">
                         <Label text="复位偏移 (字节)" styleClass="mini-label"/>
                         <TextField fx:id="tfPlcResetOffset"/>
                     </VBox>

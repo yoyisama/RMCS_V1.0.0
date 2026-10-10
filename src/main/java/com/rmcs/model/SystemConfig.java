@@ -13,9 +13,6 @@ public class SystemConfig {
     private int plcSlot = 1;
     private int plcProductLen = 256;
     private int plcPollMs = 200;
-    // 作业矩阵规模（按对接图暂定 10 行 × 3 列）
-    private int matrixRows = 10;
-    private int matrixCols = 3;
     private boolean plcMock = false;
     // PLC 型号（当前固定 S7-1200，保留字段便于后续扩展）
     private String plcModel = "S7-1200";
@@ -31,11 +28,16 @@ public class SystemConfig {
     // 上位机 → PLC 控制区
     private int plcControlDb = 37;
     private int plcAckOffset = 0;
-    private int plcStartOffset = 6;
+    private int plcMasterStartOffset = 6; // 设备启动（总启动）DB37.6.0
+    private int plcStartOffset = 8;      // Y1 启动 DB37.8.0
+    private int plcStartY2Offset = 10;   // Y2 启动 DB37.10.0
     private int plcStopOffset = 2;
     private int plcResetOffset = 4;
     private long pollIntervalMs = 60_000L;
     private boolean autoFetch = true;
+    // 数据留存策略：日志至少保留 7 天（满足"至少一周"），履历保留 90 天，启动时会按此清理过期数据
+    private int logRetentionDays = 7;
+    private int historyRetentionDays = 90;
 
     public TestStandard getStandard() { return standard; }
     public void setStandard(TestStandard standard) { this.standard = standard; }
@@ -62,11 +64,6 @@ public class SystemConfig {
 
     public int getPlcPollMs() { return plcPollMs; }
     public void setPlcPollMs(int plcPollMs) { this.plcPollMs = plcPollMs; }
-
-    public int getMatrixRows() { return matrixRows; }
-    public void setMatrixRows(int matrixRows) { this.matrixRows = matrixRows; }
-    public int getMatrixCols() { return matrixCols; }
-    public void setMatrixCols(int matrixCols) { this.matrixCols = matrixCols; }
 
     public boolean isPlcMock() { return plcMock; }
     public void setPlcMock(boolean plcMock) { this.plcMock = plcMock; }
@@ -95,8 +92,12 @@ public class SystemConfig {
     public void setPlcControlDb(int plcControlDb) { this.plcControlDb = plcControlDb; }
     public int getPlcAckOffset() { return plcAckOffset; }
     public void setPlcAckOffset(int plcAckOffset) { this.plcAckOffset = plcAckOffset; }
+    public int getPlcMasterStartOffset() { return plcMasterStartOffset; }
+    public void setPlcMasterStartOffset(int plcMasterStartOffset) { this.plcMasterStartOffset = plcMasterStartOffset; }
     public int getPlcStartOffset() { return plcStartOffset; }
     public void setPlcStartOffset(int plcStartOffset) { this.plcStartOffset = plcStartOffset; }
+    public int getPlcStartY2Offset() { return plcStartY2Offset; }
+    public void setPlcStartY2Offset(int plcStartY2Offset) { this.plcStartY2Offset = plcStartY2Offset; }
     public int getPlcStopOffset() { return plcStopOffset; }
     public void setPlcStopOffset(int plcStopOffset) { this.plcStopOffset = plcStopOffset; }
     public int getPlcResetOffset() { return plcResetOffset; }
@@ -107,6 +108,12 @@ public class SystemConfig {
 
     public boolean isAutoFetch() { return autoFetch; }
     public void setAutoFetch(boolean autoFetch) { this.autoFetch = autoFetch; }
+
+    public int getLogRetentionDays() { return logRetentionDays; }
+    public void setLogRetentionDays(int logRetentionDays) { this.logRetentionDays = Math.max(1, logRetentionDays); }
+
+    public int getHistoryRetentionDays() { return historyRetentionDays; }
+    public void setHistoryRetentionDays(int historyRetentionDays) { this.historyRetentionDays = Math.max(1, historyRetentionDays); }
 
     /** 采样间隔中文显示，例如 60000ms -> "60.0秒/次"。 */
     public String getFormattedInterval() {

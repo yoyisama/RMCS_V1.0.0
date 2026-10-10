@@ -25,30 +25,30 @@
                              tabClosingPolicy="UNAVAILABLE" minHeight="200">
                         <Tab fx:id="tabY1" text="Y1 侧 · 左侧">
                             <VBox spacing="6" VBox.vgrow="ALWAYS" style="-fx-padding: 4 2 2 2;">
-                                <!-- 上区：作业矩阵 与 数据履历 左右排列 -->
-                                <HBox spacing="6" VBox.vgrow="SOMETIMES" maxHeight="500">
+                                <!-- 上区：作业矩阵 与 数据履历 左右排列（矩阵占满可用高度，15 行完整显示；宽度较原尺寸放大约15%） -->
+                                <HBox spacing="6" VBox.vgrow="ALWAYS" maxHeight="Infinity">
                                     <fx:include fx:id="workMatrixY1" source="components/work_matrix_side.fxml"
-                                                HBox.hgrow="SOMETIMES" minWidth="340" prefWidth="460" maxWidth="640"/>
+                                                HBox.hgrow="SOMETIMES" minWidth="391" prefWidth="529" maxWidth="736"/>
                                     <fx:include fx:id="dataHistoryY1" source="components/data_history_side.fxml"
                                                 HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                                 </HBox>
-                                <!-- 下区：系统运行日志 -->
+                                <!-- 下区：系统运行日志（缩小显示面积，把纵向空间让给作业表单） -->
                                 <fx:include fx:id="actionLogY1" source="components/action_log.fxml"
-                                            VBox.vgrow="ALWAYS" maxWidth="Infinity" minHeight="150"/>
+                                            VBox.vgrow="SOMETIMES" maxWidth="Infinity" minHeight="110" maxHeight="160"/>
                             </VBox>
                         </Tab>
                         <Tab fx:id="tabY2" text="Y2 侧 · 右侧">
                             <VBox spacing="6" VBox.vgrow="ALWAYS" style="-fx-padding: 4 2 2 2;">
-                                <!-- 上区：作业矩阵 与 数据履历 左右排列 -->
-                                <HBox spacing="6" VBox.vgrow="SOMETIMES" maxHeight="500">
+                                <!-- 上区：作业矩阵 与 数据履历 左右排列（矩阵占满可用高度，15 行完整显示） -->
+                                <HBox spacing="6" VBox.vgrow="ALWAYS" maxHeight="Infinity">
                                     <fx:include fx:id="workMatrixY2" source="components/work_matrix_side.fxml"
-                                                HBox.hgrow="SOMETIMES" minWidth="340" prefWidth="460" maxWidth="640"/>
+                                                HBox.hgrow="SOMETIMES" minWidth="391" prefWidth="529" maxWidth="736"/>
                                     <fx:include fx:id="dataHistoryY2" source="components/data_history_side.fxml"
                                                 HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
                                 </HBox>
-                                <!-- 下区：系统运行日志 -->
+                                <!-- 下区：系统运行日志（缩小显示面积，把纵向空间让给作业表单） -->
                                 <fx:include fx:id="actionLogY2" source="components/action_log.fxml"
-                                            VBox.vgrow="ALWAYS" maxWidth="Infinity" minHeight="150"/>
+                                            VBox.vgrow="SOMETIMES" maxWidth="Infinity" minHeight="110" maxHeight="160"/>
                             </VBox>
                         </Tab>
                     </TabPane>

@@ -24,6 +24,12 @@ public class InspectionRecord {
 
     public InspectionRecord(String id, String side, int col, String lr, int row, String productName,
                             double measuredValue, double standardValue, boolean result) {
+        this(id, side, col, lr, row, productName, measuredValue, standardValue, result, LocalDateTime.now());
+    }
+
+    /** 从数据库还原时使用：保留原始记录时间，而非当前时间。 */
+    public InspectionRecord(String id, String side, int col, String lr, int row, String productName,
+                            double measuredValue, double standardValue, boolean result, LocalDateTime time) {
         this.id = id;
         this.side = side;
         this.col = col;
@@ -33,7 +39,7 @@ public class InspectionRecord {
         this.measuredValue = measuredValue;
         this.standardValue = standardValue;
         this.result = result;
-        this.time = LocalDateTime.now();
+        this.time = time == null ? LocalDateTime.now() : time;
     }
 
     public String getId() { return id; }

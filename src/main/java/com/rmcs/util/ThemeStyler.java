@@ -115,6 +115,21 @@ public final class ThemeStyler {
             return r;
         }
 
+        // ---- 作业卡片「开始测量」按钮：绿色渐变（运行中深绿），内联着色 ----
+        if (n instanceof ButtonBase && c.contains("btn-start-side")) {
+            ButtonBase b = (ButtonBase) n;
+            r[0] = 1;
+            if (!already) {
+                b.hoverProperty().addListener((o, was, is) ->
+                        b.setStyle(startSideStyle(b.isDisabled(), is)));
+                b.disabledProperty().addListener((o, was, is) ->
+                        b.setStyle(startSideStyle(is, false)));
+            }
+            b.setStyle(startSideStyle(b.isDisabled(), false));
+            n.getProperties().put(STYLED_KEY, true);
+            return r;
+        }
+
         // ---- 其它按钮 ----
         if (n instanceof ButtonBase) {
             List<String> cc = c;
@@ -154,6 +169,22 @@ public final class ThemeStyler {
         return dark
                 ? "-fx-background-color:#11131a;-fx-border-color:#2c3342;-fx-text-fill:#cbd5e1;"
                 : "-fx-background-color:#f1f5f9;-fx-border-color:#e2e8f0;-fx-text-fill:#475569;";
+    }
+
+    /** 作业卡片「开始测量」按钮：绿色渐变；运行中为深绿禁用态。 */
+    private static String startSideStyle(boolean running, boolean hover) {
+        String base = "-fx-text-fill:white;-fx-background-radius:15;-fx-border-radius:15;"
+                + "-fx-padding:3 16 3 16;-fx-font-weight:bold;";
+        if (running) {
+            String g = hover
+                    ? "linear-gradient(to bottom,#14532d,#0f3d22)"
+                    : "linear-gradient(to bottom,#166534,#14532d)";
+            return "-fx-background-color:" + g + ";-fx-text-fill:#dcfce7;" + base;
+        }
+        String g = hover
+                ? "linear-gradient(to bottom,#34d399,#22c55e)"
+                : "linear-gradient(to bottom,#22c55e,#16a34a)";
+        return "-fx-background-color:" + g + ";" + base;
     }
 
     /** 按钮常态样式（项目原生配色）。 */

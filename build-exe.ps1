@@ -101,7 +101,7 @@ if (Test-Path $destDir) { Remove-Item $destDir -Recurse -Force }
     --input (Join-Path $ProjectRoot "target\dist") `
     --main-jar "$AppName.jar" `
     --main-class com.rmcs.Launcher `
-    --add-modules java.base,java.datatransfer,java.scripting,java.desktop,java.logging,java.xml,java.prefs,jdk.unsupported `
+    --add-modules java.base,java.datatransfer,java.scripting,java.desktop,java.logging,java.xml,java.prefs,jdk.unsupported,java.sql `
     --java-options "-Dfile.encoding=UTF-8" `
     --dest $destDir
 
@@ -118,7 +118,7 @@ if (-not $SkipInstaller) {
         --input (Join-Path $ProjectRoot "target\dist") `
         --main-jar "$AppName.jar" `
         --main-class com.rmcs.Launcher `
-        --add-modules java.base,java.datatransfer,java.scripting,java.desktop,java.logging,java.xml,java.prefs,jdk.unsupported `
+        --add-modules java.base,java.datatransfer,java.scripting,java.desktop,java.logging,java.xml,java.prefs,jdk.unsupported,java.sql `
         --java-options "-Dfile.encoding=UTF-8" `
         --win-shortcut --win-menu --win-dir-chooser `
         --dest $destDir

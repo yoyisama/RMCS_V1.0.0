@@ -40,13 +40,11 @@ public class StandardConfigController {
     // PLC 控制区 (DB) 配置
     @FXML private TextField tfPlcControlDb;
     @FXML private TextField tfPlcAckOffset;
+    @FXML private TextField tfPlcMasterStartOffset;
     @FXML private TextField tfPlcStartOffset;
+    @FXML private TextField tfPlcStartY2Offset;
     @FXML private TextField tfPlcStopOffset;
     @FXML private TextField tfPlcResetOffset;
-
-    // 作业矩阵规模
-    @FXML private TextField tfMatrixRows;
-    @FXML private TextField tfMatrixCols;
 
     private SystemConfig cfg;
     private Runnable onSaved;
@@ -88,12 +86,11 @@ public class StandardConfigController {
 
         tfPlcControlDb.setText(String.valueOf(cfg.getPlcControlDb()));
         tfPlcAckOffset.setText(String.valueOf(cfg.getPlcAckOffset()));
+        tfPlcMasterStartOffset.setText(String.valueOf(cfg.getPlcMasterStartOffset()));
         tfPlcStartOffset.setText(String.valueOf(cfg.getPlcStartOffset()));
+        tfPlcStartY2Offset.setText(String.valueOf(cfg.getPlcStartY2Offset()));
         tfPlcStopOffset.setText(String.valueOf(cfg.getPlcStopOffset()));
         tfPlcResetOffset.setText(String.valueOf(cfg.getPlcResetOffset()));
-
-        tfMatrixRows.setText(String.valueOf(cfg.getMatrixRows()));
-        tfMatrixCols.setText(String.valueOf(cfg.getMatrixCols()));
 
         refreshRange();
     }
@@ -127,12 +124,10 @@ public class StandardConfigController {
 
         tfPlcControlDb.setText("37");
         tfPlcAckOffset.setText("0");
-        tfPlcStartOffset.setText("6");
+        tfPlcStartOffset.setText("8");
+        tfPlcStartY2Offset.setText("10");
         tfPlcStopOffset.setText("2");
         tfPlcResetOffset.setText("4");
-
-        tfMatrixRows.setText("10");
-        tfMatrixCols.setText("3");
 
         refreshRange();
     }
@@ -165,12 +160,10 @@ public class StandardConfigController {
 
         int controlDb = (int) parse(tfPlcControlDb.getText(), 37);
         int ackOff = (int) parse(tfPlcAckOffset.getText(), 0);
-        int startOff = (int) parse(tfPlcStartOffset.getText(), 6);
+        int startOff = (int) parse(tfPlcStartOffset.getText(), 8);
+        int startY2Off = (int) parse(tfPlcStartY2Offset.getText(), 10);
         int stopOff = (int) parse(tfPlcStopOffset.getText(), 2);
         int resetOff = (int) parse(tfPlcResetOffset.getText(), 4);
-
-        int mRows = (int) parse(tfMatrixRows.getText(), 10);
-        int mCols = (int) parse(tfMatrixCols.getText(), 3);
 
         if (Double.isNaN(std) || Double.isNaN(up) || Double.isNaN(low)) {
             showError("标准值与上下偏差必须为有效数字");
@@ -201,12 +194,8 @@ public class StandardConfigController {
             showError("数据区偏移量不能为负数");
             return;
         }
-        if (ackOff < 0 || startOff < 0 || stopOff < 0 || resetOff < 0) {
+        if (ackOff < 0 || startOff < 0 || startY2Off < 0 || stopOff < 0 || resetOff < 0) {
             showError("控制区偏移量不能为负数");
-            return;
-        }
-        if (mRows < 1 || mRows > 30 || mCols < 1 || mCols > 10) {
-            showError("矩阵行数需 1~30、列数需 1~10");
             return;
         }
 
@@ -236,11 +225,9 @@ public class StandardConfigController {
             cfg.setPlcControlDb(controlDb);
             cfg.setPlcAckOffset(ackOff);
             cfg.setPlcStartOffset(startOff);
+            cfg.setPlcStartY2Offset(startY2Off);
             cfg.setPlcStopOffset(stopOff);
             cfg.setPlcResetOffset(resetOff);
-
-            cfg.setMatrixRows(mRows);
-            cfg.setMatrixCols(mCols);
         }
         if (onSaved != null) onSaved.run();
         close();

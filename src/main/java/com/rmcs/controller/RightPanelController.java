@@ -21,7 +21,7 @@ public class RightPanelController implements Initializable {
     @FXML private TextField tfCustomInterval;
     @FXML private Label lblIntervalInfo;
     @FXML private Label lblRxTx, lblStatusSub, lblDurationSec;
-    @FXML private Button btnStart, btnStop, btnCapture;
+    @FXML private Button btnStart, btnStop, btnCapture, btnStartY1, btnStartY2;
     @FXML private Label lblStartTitle;
 
     private SystemConfig cfg;
@@ -32,6 +32,7 @@ public class RightPanelController implements Initializable {
 
     private Runnable onStandardConfig, onHistoryQuery, onLogQuery, onExportCsv;
     private Runnable onStart, onStop, onReset, onCapture;
+    private Runnable onStartY1, onStartY2;
     private Runnable onIntervalChange, onResetCounter;
 
     @Override
@@ -134,6 +135,15 @@ public class RightPanelController implements Initializable {
         refreshAcquisition();
     }
 
+    /**
+     * Y1/Y2 侧别启动按钮保持常驻可点击，不切换禁用/状态文案，
+     * 运行期间也可重复点击以再次下发启动信号（由 PLC 决定是否响应）。
+     */
+    public void refreshSideButtons(boolean y1Running, boolean y2Running) {
+        if (btnStartY1 != null) btnStartY1.setDisable(false);
+        if (btnStartY2 != null) btnStartY2.setDisable(false);
+    }
+
     public MachineStatus getMachineStatus() {
         return status == null ? MachineStatus.STANDYBY : status.getStatus();
     }
@@ -162,6 +172,8 @@ public class RightPanelController implements Initializable {
     public void setOnLogQuery(Runnable r) { onLogQuery = r; }
     public void setOnExport(Runnable r) { onExportCsv = r; }
     public void setOnStart(Runnable r) { onStart = r; }
+    public void setOnStartY1(Runnable r) { onStartY1 = r; }
+    public void setOnStartY2(Runnable r) { onStartY2 = r; }
     public void setOnStop(Runnable r) { onStop = r; }
     public void setOnReset(Runnable r) { onReset = r; }
     public void setOnCapture(Runnable r) { onCapture = r; }
@@ -175,6 +187,8 @@ public class RightPanelController implements Initializable {
     @FXML public void openLogQuery()       { if (onLogQuery != null) onLogQuery.run(); }
     @FXML public void exportCsv()          { if (onExportCsv != null) onExportCsv.run(); }
     @FXML public void startMachine()       { if (onStart != null) onStart.run(); }
+    @FXML public void startMachineY1()     { if (onStartY1 != null) onStartY1.run(); }
+    @FXML public void startMachineY2()     { if (onStartY2 != null) onStartY2.run(); }
     @FXML public void stopMachine()        { if (onStop != null) onStop.run(); }
     @FXML public void resetMachine()       { if (onReset != null) onReset.run(); }
     @FXML public void captureOnce()        { if (onCapture != null) onCapture.run(); }

@@ -13,7 +13,9 @@ import javafx.scene.input.KeyCode;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 
+import java.io.InputStream;
 import java.net.URL;
+import java.util.Properties;
 
 public class App extends Application {
 
@@ -21,8 +23,29 @@ public class App extends Application {
     private static final double BASE_WIDTH = 1280;
     private static final double BASE_HEIGHT = 800;
 
-    /** 构建标记（区分新旧实例窗口） */
-    private static final String BUILD_TAG = "20260924-1393";
+    /**
+     * 构建标记（区分新旧实例窗口）。
+     * 由 resources/build.properties 在 Maven 构建时自动注入：
+     * 版本号(${project.version}) + 构建日期(${maven.build.timestamp})，
+     * 因此改 pom 版本号后无需手动改代码即可同步。未找到资源时回退为 "dev"。
+     */
+    private static final String BUILD_TAG = resolveBuildTag();
+
+    private static String resolveBuildTag() {
+        try (InputStream in = App.class.getResourceAsStream("/build.properties")) {
+            if (in != null) {
+                Properties p = new Properties();
+                p.load(in);
+                String v = p.getProperty("app.version", "").trim();
+                String d = p.getProperty("build.date", "").trim();
+                if (!v.isEmpty() && !d.isEmpty()) return v + "-" + d;
+                if (!v.isEmpty()) return v;
+                if (!d.isEmpty()) return d;
+            }
+        } catch (Exception ignored) {
+        }
+        return "dev";
+    }
 
     private Stage stage;
     private Runnable cleanup;

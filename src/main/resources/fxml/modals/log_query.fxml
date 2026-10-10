@@ -3,7 +3,7 @@
 <?import javafx.scene.layout.*?>
 <StackPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rmcs.controller.LogQueryController"
            styleClass="modal-overlay" stylesheets="@../../css/main.css">
-    <VBox styleClass="modal-card" prefWidth="760" prefHeight="500" spacing="10" style="-fx-padding: 14 16 14 16;">
+    <VBox styleClass="modal-card" prefWidth="860" prefHeight="540" spacing="10" style="-fx-padding: 14 16 14 16;">
         <HBox alignment="CENTER_LEFT" spacing="10">
             <Region styleClass="card-title-stripe"/>
             <Label text="日志查询" styleClass="card-title"/>
@@ -16,7 +16,13 @@
             <Label text="类型" styleClass="txt-secondary"/>
             <ComboBox fx:id="cbType" prefWidth="120"/>
             <Label text="关键字" styleClass="txt-secondary"/>
-            <TextField fx:id="tfKeyword" prefWidth="200" promptText="如 连接 / 电阻 / 错误"/>
+            <TextField fx:id="tfKeyword" prefWidth="180" promptText="如 连接 / 电阻 / 错误"/>
+        </HBox>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="起始" styleClass="txt-secondary"/>
+            <DatePicker fx:id="dpStart" prefWidth="150"/>
+            <Label text="至" styleClass="txt-secondary"/>
+            <DatePicker fx:id="dpEnd" prefWidth="150"/>
             <Button text="查询" styleClass="btn btn-primary" onAction="#applyFilter"/>
             <Button text="重置" styleClass="btn btn-ghost" onAction="#resetFilter"/>
             <Region HBox.hgrow="ALWAYS"/>
@@ -24,7 +30,7 @@
         </HBox>
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
             <columns>
-                <TableColumn fx:id="colTime" text="时间" prefWidth="100"/>
+                <TableColumn fx:id="colTime" text="时间" prefWidth="150"/>
                 <TableColumn fx:id="colType" text="类型" prefWidth="90"/>
                 <TableColumn fx:id="colMessage" text="内容" prefWidth="480"/>
             </columns>
@@ -34,10 +40,10 @@
             <Label fx:id="lblWarn" styleClass="txt-warning"/>
             <Label fx:id="lblErrorCount" styleClass="txt-danger"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label text="面板与查询均基于最近 200 条日志" styleClass="txt-muted"/>
+            <Label text="数据库留存日志至少一周，可查询任意历史区间" styleClass="txt-muted"/>
         </HBox>
         <HBox spacing="10" alignment="CENTER_RIGHT">
-            <Button text="导出 TXT" styleClass="btn btn-success" onAction="#exportTxt"/>
+            <Button text="导出 Excel" styleClass="btn btn-success" onAction="#exportExcel"/>
             <Button text="清空日志" styleClass="btn btn-ghost" onAction="#clearAll"/>
             <Button text="关闭" styleClass="btn btn-ghost" onAction="#close"/>
         </HBox>

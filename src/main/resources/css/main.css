@@ -961,6 +961,44 @@
 .root-light .interval-chip:focused { -fx-background-color: #e2e8f0; -fx-border-color: #0078d4; -fx-text-fill: #1e293b; }
 .chip-sub { -fx-font-size: 9; -fx-font-weight: normal; }
 
+/* ===== 作业卡片「开始测量」按钮（Y1/Y2） ===== */
+.btn-start-side {
+    -fx-cursor: hand;
+    -fx-background-color: linear-gradient(to bottom, #22c55e, #16a34a);
+    -fx-text-fill: white;
+    -fx-font-size: 12;
+    -fx-font-weight: bold;
+    -fx-background-radius: 15;
+    -fx-border-radius: 15;
+    -fx-padding: 3 16 3 16;
+    -fx-effect: dropshadow(gaussian, rgba(34,197,94,0.45), 6, 0, 0, 2);
+}
+.btn-start-side:hover {
+    -fx-background-color: linear-gradient(to bottom, #34d399, #22c55e);
+    -fx-effect: dropshadow(gaussian, rgba(34,197,94,0.65), 10, 0, 0, 3);
+    -fx-scale-x: 1.04;
+    -fx-scale-y: 1.04;
+}
+.btn-start-side:pressed {
+    -fx-background-color: linear-gradient(to bottom, #16a34a, #15803d);
+    -fx-scale-x: 0.97;
+    -fx-scale-y: 0.97;
+}
+/* 运行中：深绿色禁用态（本侧正在测量，仍保持绿色系） */
+.btn-start-side.running {
+    -fx-background-color: linear-gradient(to bottom, #166534, #14532d);
+    -fx-effect: dropshadow(gaussian, rgba(22,101,52,0.5), 6, 0, 0, 2);
+    -fx-opacity: 1;
+}
+.btn-start-side:disabled {
+    -fx-background-color: linear-gradient(to bottom, #166534, #14532d);
+    -fx-text-fill: #dcfce7;
+    -fx-opacity: 1;
+}
+
+/* 遥测卡片次级注释（自动累计 / N 秒 / 就绪）：更小字号防止撑出格子 */
+.sub-note { -fx-font-size: 9; }
+
 /* ===== iOS 风格开关（自动获取数据） ===== */
 .check-box.switch {
     -fx-text-fill: -txt;
