@@ -3,7 +3,7 @@
 <?import javafx.scene.layout.*?>
 <StackPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.rmcs.controller.HistoryQueryController"
            styleClass="modal-overlay" stylesheets="@../../css/main.css">
-    <VBox styleClass="modal-card" prefWidth="800" prefHeight="520" spacing="12">
+    <VBox styleClass="modal-card" prefWidth="940" prefHeight="570" spacing="12">
 
         <HBox styleClass="dlg-titlebar" alignment="CENTER_LEFT">
             <Label text="▦" styleClass="dlg-title-icon"/>
@@ -31,8 +31,21 @@
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="lblTotal" styleClass="txt-secondary"/>
         </HBox>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <Label text="工艺" styleClass="txt-secondary"/>
+            <ComboBox fx:id="cbProcess" prefWidth="130"/>
+            <Label text="模板" styleClass="txt-secondary"/>
+            <ComboBox fx:id="cbTemplate" prefWidth="130"/>
+            <Label text="物资编码" styleClass="txt-secondary"/>
+            <TextField fx:id="tfMaterialCode" prefWidth="72" promptText="6位"/>
+            <Label text="流水号" styleClass="txt-secondary"/>
+            <TextField fx:id="tfSerialNo" prefWidth="54" promptText="3位"/>
+            <Label text="周期号" styleClass="txt-secondary"/>
+            <TextField fx:id="tfCycleNo" prefWidth="54" promptText="4位"/>
+        </HBox>
         <TableView fx:id="table" VBox.vgrow="ALWAYS">
             <columns>
+                <TableColumn fx:id="colSelect" text="勾选" prefWidth="50" minWidth="50" maxWidth="50" resizable="false"/>
                 <TableColumn fx:id="colTime" text="时间" prefWidth="150"/>
                 <TableColumn fx:id="colSide" text="Y1/Y2" prefWidth="60"/>
                 <TableColumn fx:id="colRow" text="行" prefWidth="60"/>
@@ -47,11 +60,15 @@
             <Label fx:id="lblPass" styleClass="txt-success"/>
             <Label fx:id="lblFail" styleClass="txt-danger"/>
             <Label fx:id="lblRate" styleClass="txt-accent"/>
+            <Label fx:id="lblSelected" styleClass="txt-accent"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label text="数据来自本地数据库，保存全部历史（日志至少保留一周）" styleClass="txt-muted"/>
         </HBox>
         <HBox spacing="10" alignment="CENTER_RIGHT">
+            <Button text="全选" styleClass="btn btn-ghost" onAction="#selectAll"/>
+            <Button text="取消勾选" styleClass="btn btn-ghost" onAction="#clearSelection"/>
             <Button text="导出 Excel" styleClass="btn btn-success" onAction="#exportExcel"/>
+            <Button text="普通导出" styleClass="btn btn-ghost" onAction="#exportPlainExcel"/>
             <Button text="清空履历" styleClass="btn btn-ghost" onAction="#clearAll"/>
             <Button text="关闭" styleClass="btn btn-ghost" onAction="#close"/>
         </HBox>

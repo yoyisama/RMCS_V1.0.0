@@ -22,7 +22,8 @@ public class SmokeTest extends Application {
             "/fxml/components/right_panel.fxml",
             "/fxml/modals/standard_config.fxml",
             "/fxml/modals/history_query.fxml",
-            "/fxml/modals/log_query.fxml"
+            "/fxml/modals/log_query.fxml",
+            "/fxml/modals/process_entry.fxml"
     };
 
     @Override

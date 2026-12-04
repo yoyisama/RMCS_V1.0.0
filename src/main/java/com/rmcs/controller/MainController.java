@@ -754,13 +754,22 @@ public class MainController implements MeasurementListener {
     }
 
     public void openHistoryQuery() {
-        showModal("history_query.fxml", "履历查询", 820, 560, (HistoryQueryController c) -> {
+        showModal("history_query.fxml", "履历查询", 960, 620, (HistoryQueryController c) -> {
             c.load();
             c.setOnCleared(() -> {
                 com.rmcs.repository.InspectionRepository.clearAll();
                 allRecords.clear();
                 clearHistory();
             });
+        });
+    }
+
+    public void openProcessEntry() {
+        showModal("process_entry.fxml", "工艺录入", 560, 410, (ProcessEntryController c) -> {
+            if (c == null) return;
+            c.bind(user);
+            c.setOnSaved(() -> appendLog(LogType.SUCCESS,
+                    "工艺录入已保存 · 操作员=" + (user == null ? "匿名" : user.getName())));
         });
     }
 
