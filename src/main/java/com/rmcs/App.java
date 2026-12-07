@@ -121,7 +121,6 @@ public class App extends Application {
         root.getStyleClass().removeAll("root-dark", "root-light");
         root.getStyleClass().add(darkTheme ? "root-dark" : "root-light");
         refreshCss();
-        dumpTheme("applyTheme");
     }
 
     /**
@@ -136,22 +135,6 @@ public class App extends Application {
             stage.getScene().getStylesheets().addAll(sheets);
         } catch (Exception ignored) {
             // 刷新失败不影响正常使用
-        }
-    }
-
-    /** 主题诊断：写入 target/theme_debug.txt，便于定位样式类是否真正切换。 */
-    private void dumpTheme(String where) {
-        try {
-            Parent root = (stage != null && stage.getScene() != null) ? stage.getScene().getRoot() : null;
-            String line = where + " darkTheme=" + darkTheme
-                    + " root=" + (root == null ? "null" : root.getClass().getSimpleName())
-                    + " classes=" + (root == null ? "-" : root.getStyleClass()) + "\n";
-            java.nio.file.Files.write(java.nio.file.Paths.get("d:/work/yoyisama/RMCS_V1.0.0/target/theme_debug.txt"),
-                    line.getBytes("UTF-8"),
-                    java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
-            // 诊断写文件失败不影响使用
         }
     }
 
@@ -306,7 +289,6 @@ public class App extends Application {
         // 内联样式兜底：强制每个主题相关控件按当前主题着色（规避级联失效）
         com.rmcs.util.ThemeStyler.apply(stage.getScene(), darkTheme);
         System.out.println("[RMCS-THEME] toggle to " + target + " classes=" + root.getStyleClass() + " darkTheme=" + darkTheme);
-        dumpTheme("toggleTheme->" + target);
         return toLight;
     }
 

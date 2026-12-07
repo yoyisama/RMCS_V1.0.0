@@ -30,7 +30,7 @@ public class RightPanelController implements Initializable {
     /** 采集模式（由顶栏「自动/手动模式」统一控制）。 */
     private boolean autoMode = true;
 
-    private Runnable onStandardConfig, onHistoryQuery, onLogQuery, onExportCsv;
+    private Runnable onStandardConfig, onHistoryQuery, onLogQuery, onManualConnect;
     private Runnable onStart, onStop, onReset, onCapture;
     private Runnable onStartY1, onStartY2;
     private Runnable onIntervalChange, onResetCounter;
@@ -170,7 +170,7 @@ public class RightPanelController implements Initializable {
     public void setOnStandardConfig(Runnable r) { onStandardConfig = r; }
     public void setOnHistoryQuery(Runnable r) { onHistoryQuery = r; }
     public void setOnLogQuery(Runnable r) { onLogQuery = r; }
-    public void setOnExport(Runnable r) { onExportCsv = r; }
+    public void setOnManualConnect(Runnable r) { onManualConnect = r; }
     public void setOnStart(Runnable r) { onStart = r; }
     public void setOnStartY1(Runnable r) { onStartY1 = r; }
     public void setOnStartY2(Runnable r) { onStartY2 = r; }
@@ -185,7 +185,7 @@ public class RightPanelController implements Initializable {
     @FXML public void openStandardConfig() { if (onStandardConfig != null) onStandardConfig.run(); }
     @FXML public void openHistoryQuery()   { if (onHistoryQuery != null) onHistoryQuery.run(); }
     @FXML public void openLogQuery()       { if (onLogQuery != null) onLogQuery.run(); }
-    @FXML public void exportCsv()          { if (onExportCsv != null) onExportCsv.run(); }
+    @FXML public void manualConnect()      { if (onManualConnect != null) onManualConnect.run(); }
     @FXML public void startMachine()       { if (onStart != null) onStart.run(); }
     @FXML public void startMachineY1()     { if (onStartY1 != null) onStartY1.run(); }
     @FXML public void startMachineY2()     { if (onStartY2 != null) onStartY2.run(); }

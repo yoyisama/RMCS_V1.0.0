@@ -21,13 +21,6 @@ public enum ProcessStage {
     /** 在模板分组内的阶段序号（0~3）。 */
     public int getIndex() { return index; }
 
-    public static ProcessStage fromLabel(String label) {
-        for (ProcessStage stage : values()) {
-            if (stage.label.equals(label)) return stage;
-        }
-        return null;
-    }
-
     @Override
     public String toString() { return label; }
 }

@@ -73,7 +73,7 @@ public class HistoryQueryController {
         cbProcess.getSelectionModel().selectFirst();
         cbTemplate.getItems().setAll(ExportTemplate.values());
         cbTemplate.getSelectionModel().selectFirst();
-        cbTemplate.setTooltip(new Tooltip("错孔与叠孔：首次导出写入错孔，同一批次再次导出写入叠孔"));
+        cbTemplate.setTooltip(new Tooltip("错孔与叠孔：左侧数据写入错孔，右侧数据写入叠孔"));
         // 默认查询最近 7 天
         dpEnd.setValue(LocalDate.now());
         dpStart.setValue(LocalDate.now().minusDays(7));
@@ -237,12 +237,13 @@ public class HistoryQueryController {
             File target = existing != null ? existing : new File(dir, TemplateExportService.fileName(fields));
             TemplateExportService.ExportResult result =
                     TemplateExportService.export(template, stage, selected, fields, target);
-            String group = template.groupCount() > 1 && result.getGroup() == 1 ? "叠孔" : "错孔";
+            String group = template.groupCount() > 1
+                    ? "错孔 " + result.getGroupWritten(0) + " / 叠孔 " + result.getGroupWritten(1)
+                    : "错孔 " + result.getGroupWritten(0);
             StringBuilder msg = new StringBuilder()
-                    .append(result.isAppended() ? "已续写" : "已新建")
+                    .append(result.isAppended() ? "已覆盖" : "已新建")
                     .append(" [").append(template.getLabel()).append(" / ").append(stage.getLabel())
-                    .append(" / ").append(group).append("] ")
-                    .append(result.getWritten()).append(" 条");
+                    .append(" / ").append(group).append("]");
             if (result.getSkipped() > 0) {
                 msg.append("；绿色区域已满，").append(result.getSkipped()).append(" 条未写入");
             }

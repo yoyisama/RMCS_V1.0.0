@@ -14,6 +14,9 @@ public interface ResistanceMeter {
     /** 端口是否处于打开状态 */
     boolean isOpen();
 
+    /** 设置量程（场上要求连接后立即下发），失败时抛出异常 */
+    void setRange() throws Exception;
+
     /** 执行一次测量并返回结果 */
     Measurement measure() throws Exception;
 }

@@ -31,15 +31,10 @@ import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.io.File;
-import java.io.PrintWriter;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 /** 主控制台：聚合 Header/Footer/各面板 与 设备服务。 */
@@ -127,18 +122,6 @@ public class MainController implements MeasurementListener {
         workspace.setMinWidth(Math.min(380, ws));
         workspace.setPrefWidth(ws);
         workspace.setMaxWidth(ws);
-        dbgLayout("total=" + Math.round(total) + " rightW=" + Math.round(w) + " ws=" + Math.round(ws));
-    }
-
-    /** 布局诊断：写入 target/theme_debug.txt（javaw 无控制台，println 不可见）。 */
-    private void dbgLayout(String line) {
-        try {
-            java.nio.file.Files.write(java.nio.file.Paths.get("d:/work/yoyisama/RMCS_V1.0.0/target/theme_debug.txt"),
-                    ("[LAYOUT] " + line + "\n").getBytes("UTF-8"),
-                    java.nio.file.StandardOpenOption.CREATE,
-                    java.nio.file.StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
-        }
     }
 
     private void bootstrap() {
@@ -194,7 +177,7 @@ public class MainController implements MeasurementListener {
             rightPanelController.setOnStandardConfig(this::openStandardConfig);
             rightPanelController.setOnHistoryQuery(this::openHistoryQuery);
             rightPanelController.setOnLogQuery(this::openLogQuery);
-            rightPanelController.setOnExport(this::exportCsv);
+            rightPanelController.setOnManualConnect(this::manualConnectMeter);
             rightPanelController.setOnStart(this::startMachine);
             rightPanelController.setOnStartY1(this::startMachineY1);
             rightPanelController.setOnStartY2(this::startMachineY2);
@@ -504,6 +487,17 @@ public class MainController implements MeasurementListener {
         meterService.connect();
     }
 
+    /** 右侧「手动连接」：重新建立电阻计通讯并下发量程设置，无需重启软件。 */
+    public void manualConnectMeter() {
+        appendLog(LogType.COM, "手动连接电阻计 " + cfg.getComPort() + " @" + cfg.getBaudRate()
+                + "bps，并下发量程设置 RES:RANG 1 ...");
+        if (meterService == null) {
+            startMeterService();
+        } else {
+            meterService.connect();
+        }
+    }
+
     /** 每秒心跳：设备断线时按周期自动重连（手动模式下不自动重连）。 */
     private void tickReconnect() {
         if (meterService == null) return;
@@ -764,15 +758,6 @@ public class MainController implements MeasurementListener {
         });
     }
 
-    public void openProcessEntry() {
-        showModal("process_entry.fxml", "工艺录入", 560, 410, (ProcessEntryController c) -> {
-            if (c == null) return;
-            c.bind(user);
-            c.setOnSaved(() -> appendLog(LogType.SUCCESS,
-                    "工艺录入已保存 · 操作员=" + (user == null ? "匿名" : user.getName())));
-        });
-    }
-
     public void openLogQuery() {
         showModal("log_query.fxml", "日志查询", 900, 580, (LogQueryController c) -> {
             c.load();
@@ -781,40 +766,6 @@ public class MainController implements MeasurementListener {
                 sharedLogs.clear();
             });
         });
-    }
-
-    /** 直接导出全部检测履历为 CSV（右面板「导出数据」按钮）。从数据库读取全量历史。 */
-    public void exportCsv() {
-        java.util.List<com.rmcs.model.InspectionRecord> records =
-                com.rmcs.repository.InspectionRepository.query(null, null, null, null, null);
-        FileChooser fc = new FileChooser();
-        fc.setTitle("导出检测履历");
-        fc.setInitialFileName("inspection_history_" + timestamp() + ".csv");
-        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV 文件", "*.csv"));
-        File file = fc.showSaveDialog(ownerWindow());
-        if (file == null) return;
-        try (PrintWriter w = new PrintWriter(file, "UTF-8")) {
-            w.write('\uFEFF');
-            w.println("时间,Y1/Y2,列号,行号,左/右,产品名称,实测值,标准值,判定");
-            for (com.rmcs.model.InspectionRecord r : records) {
-                w.printf("%s,%s,%d,%s,%s,%s,%s,%s,%s%n", r.getFormattedTime(), r.getSide(), r.getCol(),
-                        com.rmcs.model.WorkPos.rowName(r.getRow()), r.getLr(), r.getProductName(),
-                        r.getFormattedMeasured(), r.getFormattedStandard(), r.isResult() ? "合格" : "不合格");
-            }
-            w.flush();
-            appendLog(LogType.SUCCESS, "已导出 " + records.size() + " 条履历 → " + file.getName());
-        } catch (Exception e) {
-            appendLog(LogType.ERROR, "导出失败: " + e.getMessage());
-        }
-    }
-
-    /** 导出文件名时间戳 yyyyMMdd_HHmmss。 */
-    private static String timestamp() {
-        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-    }
-
-    private javafx.stage.Window ownerWindow() {
-        return app == null ? null : app.getStage();
     }
 
     public void logout() {

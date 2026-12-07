@@ -7,9 +7,6 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.ToggleButton;
 
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.List;
 
 /**
@@ -26,7 +23,6 @@ import java.util.List;
  */
 public final class ThemeStyler {
 
-    private static final String DEBUG_FILE = "d:/work/yoyisama/RMCS_V1.0.0/target/theme_debug.txt";
     private static final String STYLED_KEY = "rmcs-theme-styled";
 
     /** 当前主题（apply 时更新；监听器闭包动态读取，避免主题切换后回退旧配色）。 */
@@ -39,24 +35,18 @@ public final class ThemeStyler {
     public static void apply(Scene scene, boolean dark) {
         if (scene == null || scene.getRoot() == null) return;
         currentDark = dark;
-        int buttons = 0, inputs = 0, headers = 0;
         for (Node n : scene.getRoot().lookupAll("*")) {
             try {
-                int[] r = applyNode(n, dark);
-                buttons += r[0];
-                inputs += r[1];
-                headers += r[2];
+                applyNode(n, dark);
             } catch (Exception ignored) {
                 // 单节点着色失败不影响整体
             }
         }
-        dbg("ThemeStyler dark=" + dark + " buttons=" + buttons + " inputs=" + inputs + " headers=" + headers);
     }
 
-    /** 返回 {按钮数, 输入控件数, 表头节点数}。 */
-    private static int[] applyNode(Node n, boolean dark) {
+    /** 对单个节点应用内联主题色。 */
+    private static void applyNode(Node n, boolean dark) {
         List<String> c = n.getStyleClass();
-        int[] r = new int[3];
         boolean already = n.getProperties().containsKey(STYLED_KEY);
 
         // ---- 输入控件（无条件兜底） ----
@@ -64,46 +54,42 @@ public final class ThemeStyler {
             n.setStyle(dark
                     ? "-fx-background-color:#12141a;-fx-border-color:#2c3342;-fx-text-fill:#e2e8f0;-fx-prompt-text-fill:#64748b;"
                     : "-fx-background-color:#ffffff;-fx-border-color:#cbd5e1;-fx-text-fill:#1e293b;-fx-prompt-text-fill:#94a3b8;");
-            r[1] = 1;
             n.getProperties().put(STYLED_KEY, true);
-            return r;
+            return;
         }
 
         // ---- 表格表头 ----
         if (c.contains("column-header-background") || c.contains("column-header")
                 || c.contains("filler") || c.contains("nested-column-header")) {
             n.setStyle(dark ? "-fx-background-color:#11131a;" : "-fx-background-color:#f1f5f9;");
-            r[2] = 1;
             n.getProperties().put(STYLED_KEY, true);
-            return r;
+            return;
         }
         if (c.contains("label") && n.getParent() != null
                 && n.getParent().getStyleClass().contains("column-header")) {
             n.setStyle(dark ? "-fx-text-fill:#94a3b8;" : "-fx-text-fill:#475569;");
-            r[2] = 1;
             n.getProperties().put(STYLED_KEY, true);
-            return r;
+            return;
         }
 
         // ---- 项目专属色块：上/下偏差（原黄色底，改为项目徽章风格） ----
         if (c.contains("dev-chip")) {
             n.setStyle("-fx-background-color:#f59e0b22;-fx-border-color:#f59e0b3d;-fx-border-radius:8;");
-            return r;
+            return;
         }
         if (c.contains("dev-value")) {
             n.setStyle(dark ? "-fx-text-fill:#f59e0b;" : "-fx-text-fill:#b45309;");
-            return r;
+            return;
         }
         if (c.contains("dev-label")) {
             n.setStyle(dark ? "-fx-text-fill:#94a3b8;" : "-fx-text-fill:#64748b;");
-            return r;
+            return;
         }
 
         // ---- 档位 / 分段切换按钮：挂选中监听（点击立即切换高亮）与悬停监听 ----
         if (n instanceof ToggleButton && (c.contains("interval-chip") || c.contains("seg-btn"))) {
             ToggleButton tb = (ToggleButton) n;
             tb.setStyle(chipStyle(tb, dark, false));
-            r[0] = 1;
             if (!already) {
                 tb.selectedProperty().addListener((o, was, is) ->
                         tb.setStyle(chipStyle(tb, currentDark, false)));
@@ -112,13 +98,12 @@ public final class ThemeStyler {
                         tb.setStyle(chipStyle(tb, currentDark, is)));
             }
             n.getProperties().put(STYLED_KEY, true);
-            return r;
+            return;
         }
 
         // ---- 作业卡片「开始测量」按钮：绿色渐变（运行中深绿），内联着色 ----
         if (n instanceof ButtonBase && c.contains("btn-start-side")) {
             ButtonBase b = (ButtonBase) n;
-            r[0] = 1;
             if (!already) {
                 b.hoverProperty().addListener((o, was, is) ->
                         b.setStyle(startSideStyle(b.isDisabled(), is)));
@@ -127,27 +112,20 @@ public final class ThemeStyler {
             }
             b.setStyle(startSideStyle(b.isDisabled(), false));
             n.getProperties().put(STYLED_KEY, true);
-            return r;
+            return;
         }
 
         // ---- 其它按钮 ----
         if (n instanceof ButtonBase) {
-            List<String> cc = c;
-            if (buttonBase(n, dark).equals(buttonFallback(n, dark))) {
-                // 命中兜底分支：记录真实类名，便于排查类名匹配失效的控件
-                dbg("fallback-button id=" + n.getId() + " classes=" + cc);
-            }
             n.setStyle(buttonBase(n, dark));
-            r[0] = 1;
             if (!already) {
                 ButtonBase b = (ButtonBase) n;
                 b.hoverProperty().addListener((o, was, is) ->
                         b.setStyle(is ? buttonHover(n, currentDark) : buttonBase(n, currentDark)));
             }
             n.getProperties().put(STYLED_KEY, true);
-            return r;
+            return;
         }
-        return r;
     }
 
     /** 档位 / 分段按钮样式（含选中态与悬停态）。 */
@@ -276,14 +254,5 @@ public final class ThemeStyler {
         return dark
                 ? "-fx-background-color:#1f2635;-fx-border-color:#38bdf8;-fx-text-fill:#38bdf8;"
                 : "-fx-background-color:#dbe7f5;-fx-border-color:#0078d4;-fx-text-fill:#005a9e;";
-    }
-
-    private static void dbg(String line) {
-        try {
-            Files.write(Paths.get(DEBUG_FILE),
-                    (line + "\n").getBytes("UTF-8"),
-                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        } catch (Exception ignored) {
-        }
     }
 }

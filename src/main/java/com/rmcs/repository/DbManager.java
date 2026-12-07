@@ -3,7 +3,6 @@ package com.rmcs.repository;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.ResultSet;
 import java.sql.Statement;
 
 /**
@@ -51,29 +50,8 @@ public final class DbManager {
                 st.execute(
                         "CREATE TABLE IF NOT EXISTS system_logs (" +
                         "id TEXT, type TEXT, message TEXT, time TEXT)");
-                st.execute(
-                        "CREATE TABLE IF NOT EXISTS process_records (" +
-                        "id TEXT PRIMARY KEY, process_name TEXT NOT NULL, process_address TEXT NOT NULL, " +
-                        "created_at TEXT NOT NULL, creator_name TEXT, creator_account TEXT, creator_role TEXT, " +
-                        "template_file TEXT)");
-                boolean hasTemplateFile = false;
-                try (ResultSet rs = st.executeQuery("PRAGMA table_info(process_records)")) {
-                    while (rs.next()) {
-                        if ("template_file".equalsIgnoreCase(rs.getString("name"))) {
-                            hasTemplateFile = true;
-                            break;
-                        }
-                    }
-                }
-                if (!hasTemplateFile) {
-                    st.execute("ALTER TABLE process_records ADD COLUMN template_file TEXT");
-                    st.execute("UPDATE process_records SET template_file='一个点模板' " +
-                            "WHERE template_file IS NULL OR template_file=''");
-                }
                 st.execute("CREATE INDEX IF NOT EXISTS idx_insp_time ON inspection_records(time)");
                 st.execute("CREATE INDEX IF NOT EXISTS idx_log_time ON system_logs(time)");
-                st.execute("CREATE INDEX IF NOT EXISTS idx_process_created_at ON process_records(created_at)");
-                st.execute("CREATE INDEX IF NOT EXISTS idx_process_name ON process_records(process_name)");
             }
             System.out.println("[RMCS-DB] 数据库已初始化: data/rmcs.db");
         } catch (Exception e) {

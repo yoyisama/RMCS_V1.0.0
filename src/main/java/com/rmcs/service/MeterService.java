@@ -53,7 +53,14 @@ public class MeterService {
 
     private void connectInternal() {
         try {
+            // 断线后串口对象可能仍持有旧句柄，先释放再重新打开，避免必须重启软件。
+            cancelPolling();
+            if (meter.isOpen()) {
+                meter.close();
+            }
             meter.open();
+            meter.setRange();
+            listener.onLog("电阻计量程已设置: RES:RANG 1");
             connected = true;
             failCount = 0;
             listener.onConnected();
@@ -81,13 +88,17 @@ public class MeterService {
         if (!polling) {
             return;
         }
+        cancelPolling();
+        listener.onLog("电阻计定时轮询已暂停");
+    }
+
+    private void cancelPolling() {
         polling = false;
         ScheduledFuture<?> task = this.pollTask;
         this.pollTask = null;
         if (task != null) {
             task.cancel(false);
         }
-        listener.onLog("电阻计定时轮询已暂停");
     }
 
     /** 关闭串口并释放后台线程，退出系统前调用。 */

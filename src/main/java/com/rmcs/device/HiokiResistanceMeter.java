@@ -22,6 +22,9 @@ public class HiokiResistanceMeter implements ResistanceMeter {
     /** 单次读取的最大字节数，防止异常数据导致内存膨胀 */
     private static final int MAX_LINE_LENGTH = 256;
 
+    /** 量程设置指令：ASCII "RES:RANG 1\r\n"（52 45 53 3A 52 41 4E 47 20 31 0D 0A） */
+    private static final byte[] RANGE_COMMAND = "RES:RANG 1\r\n".getBytes(StandardCharsets.US_ASCII);
+
     private final SerialConfig config;
 
     private SerialPort port;
@@ -48,6 +51,16 @@ public class HiokiResistanceMeter implements ResistanceMeter {
         this.port = target;
         this.out = target.getOutputStream();
         this.in = target.getInputStream();
+    }
+
+    @Override
+    public void setRange() throws IOException {
+        SerialPort current = this.port;
+        if (current == null || !current.isOpen()) {
+            throw new IOException("串口未打开，无法设置量程");
+        }
+        out.write(RANGE_COMMAND);
+        out.flush();
     }
 
     @Override

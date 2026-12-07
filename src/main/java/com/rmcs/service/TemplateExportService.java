@@ -5,7 +5,6 @@ import com.rmcs.model.InspectionRecord;
 import com.rmcs.model.ProcessExportFields;
 import com.rmcs.model.ProcessStage;
 import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -72,7 +71,10 @@ public final class TemplateExportService {
                 + "_" + safePart(fields.getCycleNo()) + ".xlsx";
     }
 
-    /** 按模板写出或续写；返回写入数量与模板容量。 */
+    /**
+     * 按模板写出。错孔与叠孔模板按记录的左/右分流；同一批次再次导出同一工艺时，
+     * 覆盖该工艺绿色列中的原有数据，而不是追加。
+     */
     public static ExportResult export(ExportTemplate template, ProcessStage stage,
                                       List<InspectionRecord> records, ProcessExportFields fields,
                                       File target) throws IOException {
@@ -103,10 +105,16 @@ public final class TemplateExportService {
                 // pnl 号不在软件中录入，保留模板空白供 Excel 中手工填写。
             }
 
-            int group = chooseGroup(sheet, template, stage, exists);
-            List<Double> values = orderedValues(records);
+            List<List<Double>> grouped = splitValues(records, template);
+            int[] groupCounts = new int[template.groupCount()];
+            int written = 0;
+            for (int g = 0; g < template.groupCount(); g++) {
+                groupCounts[g] = writeGroup(sheet, template.column(g, stage), grouped.get(g));
+                written += groupCounts[g];
+            }
+            int total = 0;
+            for (List<Double> values : grouped) total += values.size();
             int capacity = (DATA_END_ROW - DATA_START_ROW + 1) * template.groupCount();
-            int written = writeValues(sheet, template, stage, group, values);
 
             File parent = target.getParentFile();
             if (parent != null && !parent.exists() && !parent.mkdirs()) {
@@ -115,7 +123,7 @@ public final class TemplateExportService {
             try (OutputStream os = new FileOutputStream(target)) {
                 wb.write(os);
             }
-            return new ExportResult(written, capacity, values.size() - written, exists, group);
+            return new ExportResult(written, capacity, total - written, exists, groupCounts);
         } finally {
             close(wb);
         }
@@ -149,75 +157,48 @@ public final class TemplateExportService {
         return true;
     }
 
-    /** 多分组模板：优先写入绿色空格较多的分组；新文件从「错孔」开始。 */
-    private static int chooseGroup(Sheet sheet, ExportTemplate template, ProcessStage stage, boolean exists) {
-        if (template.groupCount() == 1) return 0;
-        if (!exists) return 0;
-        int best = 0;
-        int bestFilled = Integer.MAX_VALUE;
-        for (int g = 0; g < template.groupCount(); g++) {
-            int filled = countFilled(sheet, template.column(g, stage));
-            if (filled < bestFilled) {
-                bestFilled = filled;
-                best = g;
-            }
-        }
-        return best;
-    }
-
-    /** 写入选定分组的绿色列，写满后自动续写到另一分组。 */
-    private static int writeValues(Sheet sheet, ExportTemplate template, ProcessStage stage,
-                                   int group, List<Double> values) {
-        int written = 0;
-        int order[] = new int[template.groupCount()];
-        order[0] = group;
-        int next = 0;
-        for (int g = 0; g < template.groupCount(); g++) {
-            if (g != group) order[++next] = g;
-        }
-        for (int g : order) {
-            int col = template.column(g, stage);
-            for (int r = DATA_START_ROW; r <= DATA_END_ROW && written < values.size(); r++) {
-                Row row = sheet.getRow(r);
-                if (row == null) row = sheet.createRow(r);
-                Cell cell = row.getCell(col, Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
-                if (!isCellBlank(cell)) continue;
-                cell.setCellValue(values.get(written++));
-            }
-        }
-        return written;
-    }
-
-    private static int countFilled(Sheet sheet, int col) {
-        int count = 0;
-        for (int r = DATA_START_ROW; r <= DATA_END_ROW; r++) {
-            Row row = sheet.getRow(r);
-            if (row == null) continue;
-            if (!isCellBlank(row.getCell(col))) count++;
-        }
-        return count;
-    }
-
-    private static boolean isCellBlank(Cell cell) {
-        if (cell == null || cell.getCellType() == CellType.BLANK) return true;
-        return new DataFormatter().formatCellValue(cell).trim().isEmpty();
-    }
-
-    private static List<Double> orderedValues(List<InspectionRecord> records) {
-        List<Double> values = new ArrayList<>();
-        if (records == null) return values;
+    /**
+     * 按左/右拆分测量值：错孔叠孔模板中，左侧进「错孔」组，右侧进「叠孔」组；
+     * 单组模板所有记录进「错孔」组。
+     */
+    private static List<List<Double>> splitValues(List<InspectionRecord> records, ExportTemplate template) {
+        List<List<Double>> grouped = new ArrayList<>();
+        for (int g = 0; g < template.groupCount(); g++) grouped.add(new ArrayList<>());
+        if (records == null) return grouped;
         List<InspectionRecord> ordered = new ArrayList<>(records);
         ordered.sort(Comparator.comparing(InspectionRecord::getTime,
                 Comparator.nullsLast(Comparator.naturalOrder())));
         for (InspectionRecord rec : ordered) {
-            if (rec != null) values.add(Math.round(rec.getMeasuredValue() * 1000.0) / 1000.0);
+            if (rec == null) continue;
+            int group = 0;
+            if (template.groupCount() > 1 && "右".equals(rec.getLr())) group = 1;
+            grouped.get(group).add(Math.round(rec.getMeasuredValue() * 1000.0) / 1000.0);
         }
-        return values;
+        return grouped;
+    }
+
+    /** 清空并覆写指定绿色列，保留单元格样式。 */
+    private static int writeGroup(Sheet sheet, int col, List<Double> values) {
+        for (int r = DATA_START_ROW; r <= DATA_END_ROW; r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) continue;
+            Cell cell = row.getCell(col);
+            if (cell != null) cell.setBlank();
+        }
+        int written = 0;
+        for (int r = DATA_START_ROW; r <= DATA_END_ROW && written < values.size(); r++) {
+            Row row = sheet.getRow(r);
+            if (row == null) row = sheet.createRow(r);
+            Cell cell = row.getCell(col, Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
+            cell.setCellValue(values.get(written++));
+        }
+        return written;
     }
 
     private static Workbook openTemplate(ExportTemplate template) throws IOException {
-        InputStream in = ProcessTemplateCatalog.open(template.getResource());
-        if (in == null) throw new IOException("模板资源不存在：" + template.getResource());
+        String path = "/templates/" + template.getResource() + ".xlsx";
+        InputStream in = TemplateExportService.class.getResourceAsStream(path);
+        if (in == null) throw new IOException("模板资源不存在：" + path);
         try (InputStream input = in) {
             return new XSSFWorkbook(input);
         }
@@ -259,14 +240,14 @@ public final class TemplateExportService {
         private final int capacity;
         private final int skipped;
         private final boolean appended;
-        private final int group;
+        private final int[] groupCounts;
 
-        private ExportResult(int written, int capacity, int skipped, boolean appended, int group) {
+        private ExportResult(int written, int capacity, int skipped, boolean appended, int[] groupCounts) {
             this.written = written;
             this.capacity = capacity;
             this.skipped = skipped;
             this.appended = appended;
-            this.group = group;
+            this.groupCounts = groupCounts;
         }
 
         public int getWritten() { return written; }
@@ -277,6 +258,9 @@ public final class TemplateExportService {
 
         public boolean isAppended() { return appended; }
 
-        public int getGroup() { return group; }
+        /** 各分组写入条数：0=错孔，1=叠孔。 */
+        public int getGroupWritten(int index) {
+            return index >= 0 && index < groupCounts.length ? groupCounts[index] : 0;
+        }
     }
 }

@@ -33,13 +33,6 @@ public enum ExportTemplate {
     /** 表头写入列：物资编码 / 流水号 / 周期号。 */
     public int[] headerColumns() { return new int[]{1, 4, 7}; }
 
-    public static ExportTemplate fromLabel(String label) {
-        for (ExportTemplate template : values()) {
-            if (template.label.equals(label)) return template;
-        }
-        return null;
-    }
-
     @Override
     public String toString() { return label; }
 }

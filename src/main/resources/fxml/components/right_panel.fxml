@@ -190,11 +190,11 @@
                         </VBox>
                     </graphic>
                 </Button>
-                <Button styleClass="op-btn, op-btn-purple" onAction="#exportCsv" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                <Button styleClass="op-btn, op-btn-purple" onAction="#manualConnect" HBox.hgrow="ALWAYS" maxWidth="Infinity">
                     <graphic>
                         <VBox alignment="CENTER" spacing="3">
-                            <StackPane styleClass="op-icon, op-icon-purple"><Label text="⬇"/></StackPane>
-                            <Label text="导出数据" styleClass="op-label"/>
+                            <StackPane styleClass="op-icon, op-icon-purple"><Label text="🔌"/></StackPane>
+                            <Label text="手动连接" styleClass="op-label"/>
                         </VBox>
                     </graphic>
                 </Button>

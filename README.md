@@ -98,7 +98,7 @@ RMCS 的核心是一条 **「PLC 定位 → 电阻计测值 → 上位机展示/
 - 每次有效测点生成一条 `InspectionRecord`（时间 / Y1·Y2 / 列 / 行 / 左·右 / 产品名 / 实测值 / 标准值 / 合格判定）。
 - **双写**：除实时显示外，**每条测点与每条日志都会落库到嵌入式 SQLite 数据库**（`data/rmcs.db`），程序重启不丢失；实时表格仅保留最近 200 条用于即时展示。
 - 「履历查询」弹窗支持按**日期区间 / 侧别(Y1·Y2) / 判定 / 关键字**从数据库检索历史；导出时选择**工艺**（原始阻值 / 5IR试验后 / 100cycle后 / 500cycle后）与**模板**（错孔 / 错孔与叠孔），填写物资编码（6位）、流水号（3位）、周期号（4位）。
-- 按模板导出固定写入 `data/exports/`，文件名由物资编码/流水号/周期号组成；若同一批次已导出过，则续写该文件对应工艺的绿色数据区（pnl 号保留为空供 Excel 中手填），否则新建文件。
+- 按模板导出固定写入 `data/exports/`，文件名由物资编码/流水号/周期号组成；若同一批次已导出过，则覆盖该文件对应工艺的绿色数据区（pnl 号保留为空供 Excel 中手填），否则新建文件。错孔与叠孔模板按记录左/右分流：左侧写入错孔，右侧写入叠孔。
 - 右面板「导出数据」按钮同样从数据库读取全量历史导出（CSV，`UTF-8 + BOM`，Excel 直接可读）。
 
 ### 1.8 数据持久化与留存（SQLite）
@@ -109,7 +109,6 @@ RMCS 采用**嵌入式 SQLite**（单文件 `data/rmcs.db`，随绿色 exe 一�
 - **数据表**
   - `inspection_records`：检测履历（id / side / col / lr / row / product_name / measured / standard / result / time）。
   - `system_logs`：系统运行日志（id / type / message / time）。
-  - `process_records`：工艺录入（id / process_name / process_address / created_at / creator_name / creator_account / creator_role / template_file，不参与自动清理）。
 - **留存策略**（在 `SystemConfig` 中配置，启动自动清理过期数据）
   - `logRetentionDays`（默认 **7**）：系统日志**至少保留一周**，满足历史追溯要求。
   - `historyRetentionDays`（默认 **90**）：检测履历保留 90 天。
@@ -159,7 +158,6 @@ RMCS 采用**嵌入式 SQLite**（单文件 `data/rmcs.db`，随绿色 exe 一�
 | **人员操作** | 启动 / Y1开始 / Y2开始 / 停止 / 复位 / 单次获取 | 右侧面板大按钮，Y1/Y2 启动独立 |
 | **履历查询** | 合并总表弹窗 | 支持清空 |
 | **日志查询** | 系统日志面板入口（可搜索、清空） | 内容自动换行 + 悬浮完整提示 |
-| **工艺录入** | 工艺名称/工艺地址录入弹窗 | 选择一个点/两个点/三个点模板绑定；自动记录创建时间与创建人，落库 `process_records`（模板导出已改由查询窗内的工艺/模板下拉选择） |
 | **导出数据** | 履历 → CSV | UTF-8 + BOM，文件名带时间戳 |
 | **按模板导出** | 履历查询 → Excel | 按物资编码/流水号/周期号自动续写或新建 `data/exports/*.xlsx`；工艺决定绿色列，模板决定错孔/叠孔分组 |
 | **底部状态栏** | PLC 通讯 / 电阻计通讯 / 版本 / 日期 | 点击「PLC 通讯」或「电阻计」状态可手动重连 |
@@ -245,7 +243,7 @@ RMCS.exe ──► Launcher ──► App.launch
 <!-- PLC 通讯 -->
 <dependency> com.github.s7connector:s7connector:2.1 </dependency>
 <!-- 串口 -->
-<dependency> com.fazecast:jSerialComm:2.9.3 </dependency>
+<dependency> com.fazecast:jSerialComm:2.11.0 </dependency>
 <!-- 嵌入式数据库（履历/日志持久化） -->
 <dependency> org.xerial:sqlite-jdbc:3.46.1.0 </dependency>
 <!-- Excel 导出 -->
