@@ -6,6 +6,8 @@ public class SystemConfig {
     private TestStandard standard = new TestStandard();
     private String comPort = "COM4";
     private int baudRate = 9600;
+    /** 电阻计测量指令（ASCII，支持 \r \n 转义） */
+    private String measureCommand = ":FETCh?\r\n";
     private String plcIp = "192.168.0.8";
     private int plcPort = 102;
     private int plcRack = 0;
@@ -47,6 +49,9 @@ public class SystemConfig {
 
     public int getBaudRate() { return baudRate; }
     public void setBaudRate(int baudRate) { this.baudRate = baudRate; }
+
+    public String getMeasureCommand() { return measureCommand; }
+    public void setMeasureCommand(String measureCommand) { this.measureCommand = measureCommand; }
 
     public String getPlcIp() { return plcIp; }
     public void setPlcIp(String plcIp) { this.plcIp = plcIp; }

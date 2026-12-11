@@ -80,7 +80,7 @@ public final class InspectionRepository {
             sql.append(" AND time<=?");
             params.add(end.toString());
         }
-        sql.append(" ORDER BY time DESC");
+        sql.append(" ORDER BY time ASC");
         synchronized (DbManager.LOCK) {
             try (PreparedStatement ps = DbManager.get().connection().prepareStatement(sql.toString())) {
                 for (int i = 0; i < params.size(); i++) {

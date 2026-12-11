@@ -103,6 +103,10 @@
                         <Label text="PLC 端口 (S7 默认 102)" styleClass="mini-label"/>
                         <TextField fx:id="tfPlcPort"/>
                     </VBox>
+                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="5" GridPane.columnSpan="2">
+                        <Label text="测量指令（ASCII；用 \r \n 表示回车换行）" styleClass="mini-label"/>
+                        <TextField fx:id="tfMeasureCommand"/>
+                    </VBox>
                 </GridPane>
 
                 <!-- 节3：PLC 数据区配置 (PLC → 上位机) -->
@@ -182,6 +186,10 @@
                     <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="2">
                         <Label text="复位偏移 (字节)" styleClass="mini-label"/>
                         <TextField fx:id="tfPlcResetOffset"/>
+                    </VBox>
+                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
+                        <Label text="总启动偏移 (字节，DB37)" styleClass="mini-label"/>
+                        <TextField fx:id="tfPlcMasterStartOffset"/>
                     </VBox>
                 </GridPane>
 

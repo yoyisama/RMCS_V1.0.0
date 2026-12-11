@@ -24,6 +24,7 @@ public class StandardConfigController {
     @FXML private CheckBox chkPlcMock;
     @FXML private ComboBox<String> cbComPort;
     @FXML private ComboBox<String> cbBaud;
+    @FXML private TextField tfMeasureCommand;
     @FXML private Label lblRange;
     @FXML private Label lblError;
 
@@ -66,6 +67,7 @@ public class StandardConfigController {
         tfLowerDev.setText(fmt(cfg.getStandard().getLowerDev(), 3));
         cbComPort.setValue(cfg.getComPort());
         cbBaud.setValue(String.valueOf(cfg.getBaudRate()));
+        tfMeasureCommand.setText(escapeCommand(cfg.getMeasureCommand()));
         tfPlcIp.setText(cfg.getPlcIp());
         tfInterval.setText(String.valueOf(cfg.getPollIntervalMs()));
         tfPlcRack.setText(String.valueOf(cfg.getPlcRack()));
@@ -104,6 +106,7 @@ public class StandardConfigController {
         tfLowerDev.setText("0.010");
         cbComPort.setValue("COM4");
         cbBaud.setValue("9600");
+        tfMeasureCommand.setText(":FETCh?\\r\\n");
         tfPlcIp.setText("192.168.0.8");
         tfInterval.setText("60000");
         tfPlcRack.setText("0");
@@ -124,6 +127,7 @@ public class StandardConfigController {
 
         tfPlcControlDb.setText("37");
         tfPlcAckOffset.setText("0");
+        tfPlcMasterStartOffset.setText("6");
         tfPlcStartOffset.setText("8");
         tfPlcStartY2Offset.setText("10");
         tfPlcStopOffset.setText("2");
@@ -148,6 +152,7 @@ public class StandardConfigController {
         int slot = (int) parse(tfPlcSlot.getText(), 0);
         int plen = (int) parse(tfPlcLen.getText(), 256);
         int port = (int) parse(tfPlcPort.getText(), 102);
+        String measureCommand = unescapeCommand(tfMeasureCommand.getText());
 
         int dataDb = (int) parse(tfPlcDataDb.getText(), 36);
         int heartbeatOff = (int) parse(tfPlcHeartbeatOffset.getText(), 0);
@@ -160,6 +165,7 @@ public class StandardConfigController {
 
         int controlDb = (int) parse(tfPlcControlDb.getText(), 37);
         int ackOff = (int) parse(tfPlcAckOffset.getText(), 0);
+        int masterStartOff = (int) parse(tfPlcMasterStartOffset.getText(), 6);
         int startOff = (int) parse(tfPlcStartOffset.getText(), 8);
         int startY2Off = (int) parse(tfPlcStartY2Offset.getText(), 10);
         int stopOff = (int) parse(tfPlcStopOffset.getText(), 2);
@@ -185,6 +191,10 @@ public class StandardConfigController {
             showError("PLC 端口需在 1~65535 之间（S7 默认 102）");
             return;
         }
+        if (measureCommand == null || measureCommand.isBlank()) {
+            showError("测量指令不能为空");
+            return;
+        }
         if (dataDb < 1 || dataDb > 65535 || controlDb < 1 || controlDb > 65535) {
             showError("DB 号需在 1~65535 之间");
             return;
@@ -194,7 +204,7 @@ public class StandardConfigController {
             showError("数据区偏移量不能为负数");
             return;
         }
-        if (ackOff < 0 || startOff < 0 || startY2Off < 0 || stopOff < 0 || resetOff < 0) {
+        if (ackOff < 0 || masterStartOff < 0 || startOff < 0 || startY2Off < 0 || stopOff < 0 || resetOff < 0) {
             showError("控制区偏移量不能为负数");
             return;
         }
@@ -204,7 +214,8 @@ public class StandardConfigController {
             cfg.getStandard().setUpperDev(up);
             cfg.getStandard().setLowerDev(low);
             cfg.setComPort(cbComPort.getValue());
-            try { cfg.setBaudRate(Integer.parseInt(cbBaud.getValue())); } catch (Exception ignored) { }
+            try {             cfg.setBaudRate(Integer.parseInt(cbBaud.getValue())); } catch (Exception ignored) { }
+            cfg.setMeasureCommand(measureCommand);
             cfg.setPlcIp(tfPlcIp.getText());
             cfg.setPlcPort(port);
             cfg.setPollIntervalMs(interval);
@@ -224,6 +235,7 @@ public class StandardConfigController {
 
             cfg.setPlcControlDb(controlDb);
             cfg.setPlcAckOffset(ackOff);
+            cfg.setPlcMasterStartOffset(masterStartOff);
             cfg.setPlcStartOffset(startOff);
             cfg.setPlcStartY2Offset(startY2Off);
             cfg.setPlcStopOffset(stopOff);
@@ -250,6 +262,18 @@ public class StandardConfigController {
     private Stage stage() {
         if (lblRange == null || lblRange.getScene() == null) return null;
         return (Stage) lblRange.getScene().getWindow();
+    }
+
+    /** 显示时把实际 CRLF 转成可输入的 \r \n 文本。 */
+    private static String escapeCommand(String value) {
+        if (value == null) return "";
+        return value.replace("\r", "\\r").replace("\n", "\\n");
+    }
+
+    /** 保存时把 \r \n 文本还原为实际控制字符。 */
+    private static String unescapeCommand(String value) {
+        if (value == null) return "";
+        return value.replace("\\r", "\r").replace("\\n", "\n");
     }
 
     private static double parse(String s, double def) {

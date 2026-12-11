@@ -4,6 +4,8 @@ import com.rmcs.device.Measurement;
 import com.rmcs.device.ResistanceMeter;
 import com.rmcs.device.SerialConfig;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
@@ -19,6 +21,12 @@ public class MeterService {
 
     /** 连续读取失败多少次判定为断线 */
     private static final int MAX_FAIL_BEFORE_OFFLINE = 3;
+
+    /** 串口连接成功后到设置量程之间的等待（毫秒） */
+    private static final long RANGE_SET_DELAY_MS = 30_000L;
+
+    /** 设置量程完成后到首次测量之间的间隔（毫秒），避免测量命令打断量程设置。 */
+    private static final long MEASURE_START_DELAY_MS = 500L;
 
     private final ResistanceMeter meter;
     private final SerialConfig config;
@@ -59,12 +67,14 @@ public class MeterService {
                 meter.close();
             }
             meter.open();
-            meter.setRange();
-            listener.onLog("电阻计量程已设置: RES:RANG 1");
             connected = true;
             failCount = 0;
             listener.onConnected();
-            pollOnce();       // 连接成功后先查询一次
+            listener.onLog("COM4 已连接，等待 30 秒后设置量程 ...");
+            sleep(RANGE_SET_DELAY_MS, "连接后等待设置量程");
+            listener.onLog("COM4 返回 · 设置量程: " + describeResponse(meter.setRange()));
+            sleep(MEASURE_START_DELAY_MS, "设置量程后等待首次测量");
+            pollOnce();       // 量程设置完成后查询一次
             startPolling();   // 之后按间隔定时轮询
         } catch (Exception e) {
             connected = false;
@@ -152,8 +162,26 @@ public class MeterService {
         }
     }
 
+    private static void sleep(long ms, String what) throws IOException {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(what + "时被中断", e);
+        }
+    }
+
     private String describe(Exception e) {
         String message = e.getMessage();
         return message == null || message.isBlank() ? e.getClass().getSimpleName() : message;
+    }
+
+    /** 把仪器实际应答格式化为 ASCII + HEX，便于与网页调试助手逐字节核对。 */
+    private String describeResponse(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) return "(无返回)";
+        String ascii = new String(bytes, StandardCharsets.US_ASCII).trim();
+        StringBuilder hex = new StringBuilder();
+        for (byte b : bytes) hex.append(String.format("%02X ", b));
+        return "ASCII=" + (ascii.isEmpty() ? "(空)" : ascii) + " | HEX=" + hex.toString().trim();
     }
 }

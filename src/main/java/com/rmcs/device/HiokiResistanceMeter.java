@@ -2,6 +2,7 @@ package com.rmcs.device;
 
 import com.fazecast.jSerialComm.SerialPort;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -11,7 +12,7 @@ import java.util.regex.Pattern;
 
 /**
  * HIOKI 电阻计串口实现（基于 jSerialComm）。
- * 指令为 ":MEASure:RESistance?\r\n"，仪器返回科学计数法字符串，例如 "+1.2345E+03"（单位 Ω）。
+ * 指令为 ":FETCh?\r\n"（读取最近一次测量值），仪器返回科学计数法字符串，例如 "+1.2345E+03"（单位 Ω）。
  */
 public class HiokiResistanceMeter implements ResistanceMeter {
 
@@ -21,6 +22,9 @@ public class HiokiResistanceMeter implements ResistanceMeter {
 
     /** 单次读取的最大字节数，防止异常数据导致内存膨胀 */
     private static final int MAX_LINE_LENGTH = 256;
+
+    /** 读取设置命令应答的短超时（毫秒） */
+    private static final int RESPONSE_TIMEOUT_MS = 300;
 
     /** 量程设置指令：ASCII "RES:RANG 1\r\n"（52 45 53 3A 52 41 4E 47 20 31 0D 0A） */
     private static final byte[] RANGE_COMMAND = "RES:RANG 1\r\n".getBytes(StandardCharsets.US_ASCII);
@@ -54,13 +58,45 @@ public class HiokiResistanceMeter implements ResistanceMeter {
     }
 
     @Override
-    public void setRange() throws IOException {
+    public byte[] setRange() throws IOException {
+        return writeCommand(RANGE_COMMAND);
+    }
+
+    private byte[] writeCommand(byte[] command) throws IOException {
         SerialPort current = this.port;
         if (current == null || !current.isOpen()) {
-            throw new IOException("串口未打开，无法设置量程");
+            throw new IOException("串口未打开，无法下发设置命令");
         }
-        out.write(RANGE_COMMAND);
+        out.write(command);
         out.flush();
+        return readCommandResponse();
+    }
+
+    /**
+     * 非阻塞轮询读取设置命令应答：只在缓冲区确有数据时 read，
+     * 不依赖 jSerialComm 的读超时异常，避免影响连接状态。
+     */
+    private byte[] readCommandResponse() throws IOException {
+        SerialPort current = this.port;
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        long deadline = System.currentTimeMillis() + RESPONSE_TIMEOUT_MS;
+        while (System.currentTimeMillis() < deadline) {
+            if (current.bytesAvailable() > 0) {
+                int b = in.read();
+                if (b >= 0) {
+                    buffer.write(b);
+                    if (b == '\n' || buffer.size() >= MAX_LINE_LENGTH) break;
+                    continue;
+                }
+            }
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return buffer.toByteArray();
     }
 
     @Override
@@ -93,24 +129,24 @@ public class HiokiResistanceMeter implements ResistanceMeter {
      * 采用字节级读取而非 Scanner，避免其内部缓冲导致读到半包数据。
      */
     private String readResponseLine() throws IOException {
-        StringBuilder sb = new StringBuilder();
+        byte[] bytes = readResponseBytes();
+        if (bytes.length == 0) return null;
+        return new String(bytes, StandardCharsets.US_ASCII).replace("\r", "").replace("\n", "");
+    }
+
+    /** 原始字节读一行，保留 CRLF 便于日志按 HEX 核对。 */
+    private byte[] readResponseBytes() throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         while (true) {
             int b = in.read();
             if (b == -1) {
                 // 阻塞读超时或流已结束
-                return sb.length() == 0 ? null : sb.toString();
-            }
-            if (b == '\n') {
                 break;
             }
-            if (b != '\r') {
-                sb.append((char) b);
-            }
-            if (sb.length() >= MAX_LINE_LENGTH) {
-                break;
-            }
+            buffer.write(b);
+            if (b == '\n' || buffer.size() >= MAX_LINE_LENGTH) break;
         }
-        return sb.toString();
+        return buffer.toByteArray();
     }
 
     @Override

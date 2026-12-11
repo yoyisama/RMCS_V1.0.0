@@ -166,6 +166,7 @@ public final class TemplateExportService {
         for (int g = 0; g < template.groupCount(); g++) grouped.add(new ArrayList<>());
         if (records == null) return grouped;
         List<InspectionRecord> ordered = new ArrayList<>(records);
+        // 履历列表按采集时间正序展示（最早在最上），Excel 保持同样顺序。
         ordered.sort(Comparator.comparing(InspectionRecord::getTime,
                 Comparator.nullsLast(Comparator.naturalOrder())));
         for (InspectionRecord rec : ordered) {

@@ -261,7 +261,7 @@ public class MainController implements MeasurementListener {
         SerialConfig sc = buildSerialConfig();
         HiokiResistanceMeter meter = new HiokiResistanceMeter(sc);
         meterService = new MeterService(meter, sc, this);
-        appendLog(LogType.PLC, "PLC 总线通讯就绪，请求连接 " + sc.getPortName() + " @" + sc.getBaudRate() + "bps ...");
+        appendLog(LogType.COM, "电阻计通讯就绪，请求连接 " + sc.getPortName() + " @" + sc.getBaudRate() + "bps ...");
         meterService.connect();
     }
 
@@ -270,6 +270,7 @@ public class MainController implements MeasurementListener {
         SerialConfig sc = new SerialConfig();
         sc.setPortName(cfg.getComPort());
         sc.setBaudRate(cfg.getBaudRate());
+        sc.setCommand(cfg.getMeasureCommand());
         sc.setStandardValue(cfg.getStandard().getStandardValue());
         sc.setUpperDev(cfg.getStandard().getUpperDev());
         sc.setLowerDev(cfg.getStandard().getLowerDev());
@@ -490,7 +491,7 @@ public class MainController implements MeasurementListener {
     /** 右侧「手动连接」：重新建立电阻计通讯并下发量程设置，无需重启软件。 */
     public void manualConnectMeter() {
         appendLog(LogType.COM, "手动连接电阻计 " + cfg.getComPort() + " @" + cfg.getBaudRate()
-                + "bps，并下发量程设置 RES:RANG 1 ...");
+                + "bps，连接后等待 30 秒设置量程 RES:RANG 1 ...");
         if (meterService == null) {
             startMeterService();
         } else {
@@ -716,6 +717,7 @@ public class MainController implements MeasurementListener {
                     sc.setStandardValue(cfg.getStandard().getStandardValue());
                     sc.setUpperDev(cfg.getStandard().getUpperDev());
                     sc.setLowerDev(cfg.getStandard().getLowerDev());
+                    sc.setCommand(cfg.getMeasureCommand());
                 }
                 // PLC 参数是否变化（含 IP / 机架 / 槽号 / DB 号 / 所有偏移 / 模拟开关）
                 boolean plcChanged = plcService == null || !plcService.matchesConfig(cfg);
@@ -727,10 +729,11 @@ public class MainController implements MeasurementListener {
                     footerBarController.setConfig(cfg.getComPort(), cfg.getPollIntervalMs());
                 }
                 appendLog(LogType.SYSTEM, String.format(
-                        "参数已保存 · 标准=%.3fΩ 区间=[%.3f, %.3f] 串口=%s %dbps 间隔=%dms",
+                        "参数已保存 · 标准=%.3fΩ 区间=[%.3f, %.3f] 串口=%s %dbps 间隔=%dms 测量指令=%s",
                         cfg.getStandard().getStandardValue(),
                         cfg.getStandard().getLowerLimit(), cfg.getStandard().getUpperLimit(),
-                        cfg.getComPort(), cfg.getBaudRate(), cfg.getPollIntervalMs()));
+                        cfg.getComPort(), cfg.getBaudRate(), cfg.getPollIntervalMs(),
+                        cfg.getMeasureCommand().replace("\r", "\\r").replace("\n", "\\n")));
                 if (portChanged) {
                     appendLog(LogType.WARNING, "串口参数已变更，正在按 " + cfg.getComPort()
                             + " @" + cfg.getBaudRate() + "bps 重新连接...");
